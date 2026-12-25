@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=RipDisc
+Comment=Rips DVDs and Blu-Rays
+Exec="/mnt/rowe/Software/RipDisc/RipDiscLinux.sh"
+Icon=RipDisc
+Terminal=true
+Type=Application
+Categories=Utility;
+MimeType=x-content/video-bluray;x-content/video-dvd;

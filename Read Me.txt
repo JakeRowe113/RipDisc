@@ -1,0 +1,90 @@
+================================================================================
+                         ROWE DISC RIPPER (v1.6)
+================================================================================
+
+Automated DVD and Blu-ray ripping scripts for the Rowe Media Server.
+Uses MakeMKV to extract tracks from optical discs and HandBrakeCLI to
+transcode and organize them into your Movies or TV Shows library.
+
+
+FILES INCLUDED
+--------------------------------------------------------------------------------
+  RipDisc.ps1        Main Windows PowerShell script (v1.6) supporting Movies,
+                     TV Shows, Blu-ray/DVD quality tagging, and alternate temp
+                     drive selection. (Used to build the .exe if compiled.)
+  RipDiscLinux.sh    Linux Bash equivalent (v1.6) with Snap MakeMKV support
+                     and optional CLI flags.
+  RipDisc.desktop    Linux desktop launcher entry pointing to RipDiscLinux.sh.
+  RipDisc.svg        Application icon for the Linux desktop launcher.
+  legacy/            Legacy standalone Windows scripts (RipDVD.ps1, RipTV.ps1)
+                     and archived older versions (v1.0, v1.1).
+  dll/               Contains libdvdcss-2.dll for DVD decryption if needed.
+
+
+REQUIREMENTS
+--------------------------------------------------------------------------------
+1. MakeMKV (installed and up to date)
+   - Windows: C:\Program Files (x86)\MakeMKV\makemkvcon.exe
+     Download: https://www.makemkv.com/download/
+   - Linux:   makemkvcon (or Snap: makemkv.makemkvcon; ensure /snap/bin is in PATH)
+   - IMPORTANT: Configure MakeMKV to skip tracks shorter than 600 seconds
+     (10 minutes) so menus and short extras are excluded.
+
+2. HandBrakeCLI (installed and up to date)
+   - Windows: C:\Program Files\Handbrake\HandBrakeCLI.exe
+     Download: https://handbrake.fr/downloads2.php
+   - Linux:   HandBrakeCLI in PATH (e.g., sudo apt install handbrake-cli)
+
+3. Directories
+   - Windows:
+       * Temp folders: C:\Temp (required for Movie Mode) and D:\Temp (optional)
+       * Libraries:    R:\Movies and TV\Movies\
+                       R:\Movies and TV\TV Shows\
+   - Linux (configurable at the top of RipDiscLinux.sh):
+       * Temp folders: $HOME/tmp (default) and /mnt/data/Temp (alternate)
+       * Libraries:    /mnt/rowe/Movies and TV/Movies
+                       /mnt/rowe/Movies and TV/TV Shows
+
+
+USAGE
+--------------------------------------------------------------------------------
+Windows:
+  Run .\RipDisc.ps1 in PowerShell (or launch the compiled .exe).
+
+Linux:
+  chmod +x RipDiscLinux.sh
+  ./RipDiscLinux.sh [--skip-into] [--type b|d]
+
+  Optional Linux CLI flags:
+    --skip-into     Skip the startup ASCII banner.
+    --type b|d      Pre-select Blu-ray (b = 1080p) or DVD (d = 480p) in Movie Mode.
+
+
+MODES
+--------------------------------------------------------------------------------
+At the main menu, choose one of the following options:
+
+  [m] Movie Mode
+      - Only use this mode for movies. Mini-series and TV shows must use TV Mode.
+      - Prompts for Movie Title, Release Year, and Disc Type (b = Blu-ray, d = DVD).
+      - Keeps only the largest ripped MKV track, ejects the disc, transcodes
+        with HandBrakeCLI (all subtitles and audio tracks), and moves the file to:
+          <Movie Library>/<Year>/<title> <year> - <1080p|480p>.mkv
+
+  [t] TV Show Mode
+      - Prompts for Show Name, Season Number, and Disc Number.
+      - Rips all tracks, ejects the disc, transcodes each track with HandBrakeCLI,
+        and moves them to:
+          <TV Library>/<Show Name>/Season <N>/<Show Name> Disk<D> File<F>.mkv
+
+  [d] Toggle Alternate Temp Drive
+      - Switches temporary working storage between the primary and alternate
+        temp directories (C:/Temp <-> D:/Temp on Windows; $HOME/tmp <->
+        /mnt/data/Temp on Linux).
+
+
+NOTES
+--------------------------------------------------------------------------------
+- The disc automatically ejects once MakeMKV finishes, before HandBrake starts.
+- After a job completes, type 'r' to rip another disc or press Enter to exit.
+- makemkv key.txt and dll/ (*.dll) are git-ignored so keys and binaries are not committed.
