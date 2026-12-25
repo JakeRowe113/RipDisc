@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=RipDisc (GUI)
+Comment=Rips DVDs and Blu-Rays with a native Linux GUI
+Exec="/mnt/rowe/Software/RipDisc/RipDiscGUI.py"
+Icon=RipDisc
+Terminal=false
+Type=Application
+Categories=Utility;AudioVideo;
+MimeType=x-content/video-bluray;x-content/video-dvd;

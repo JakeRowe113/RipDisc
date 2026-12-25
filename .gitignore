@@ -1,3 +1,5 @@
 makemkv key.txt
 dll/
 *.dll
+__pycache__/
+*.pyc
