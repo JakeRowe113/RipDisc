@@ -57,91 +57,92 @@ function Get-OpticalStatus {
     try {
         $cd = Get-CimInstance -ClassName Win32_CDROMDrive -ErrorAction Stop | Select-Object -First 1
         if ($null -eq $cd) {
-            return @{ Ready = $false; Text = "No optical drive detected"; Color = "DarkGray" }
+            return @{ Ready = $false; Dot = "-"; DotColor = "DarkGray"; Text = "No optical drive detected"; TextColor = "DarkGray" }
         }
         if ($cd.MediaLoaded -and $cd.VolumeName) {
-            return @{ Ready = $true; Text = "Disc Ready: $($cd.VolumeName)"; Color = "Green" }
+            return @{ Ready = $true; Dot = "*"; DotColor = "Green"; Text = "$($cd.VolumeName)"; TextColor = "White" }
         } elseif ($cd.MediaLoaded) {
-            return @{ Ready = $true; Text = "Disc Loaded ($($cd.Drive))"; Color = "Green" }
+            return @{ Ready = $true; Dot = "*"; DotColor = "Green"; Text = "Disc Loaded ($($cd.Drive))"; TextColor = "White" }
         } else {
-            return @{ Ready = $false; Text = "Drive Ready ($($cd.Drive) - insert disc)"; Color = "Yellow" }
+            return @{ Ready = $false; Dot = "o"; DotColor = "Yellow"; Text = "Drive ready ($($cd.Drive) - insert disc)"; TextColor = "Gray" }
         }
     } catch {
-        return @{ Ready = $false; Text = "Drive status unavailable"; Color = "DarkGray" }
+        return @{ Ready = $false; Dot = "-"; DotColor = "DarkGray"; Text = "Drive status unavailable"; TextColor = "DarkGray" }
     }
 }
 
 function Show-Rule {
-    param([ConsoleColor]$Color = "DarkGray")
-    Write-Host ($Line60) -ForegroundColor $Color
+    Write-Host ($Line60) -ForegroundColor DarkGray
 }
 
 function Show-Logo {
     $tagline = Get-Tagline
-    Write-Host "       @@@@@  " -ForegroundColor Cyan -NoNewline
-    Write-Host "///////" -ForegroundColor Blue
-    Write-Host "      @@@@@  " -ForegroundColor Cyan -NoNewline
-    Write-Host "/////////" -ForegroundColor Blue
-    Write-Host "     @@@@@  " -ForegroundColor Cyan -NoNewline
-    Write-Host "/////////      " -ForegroundColor Magenta -NoNewline
+    Write-Host "       @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "///////" -ForegroundColor DarkGray
+    Write-Host "      @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "/////////" -ForegroundColor DarkGray
+    Write-Host "     @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "/////////      " -ForegroundColor DarkGray -NoNewline
     Write-Host "ROWE MEDIA SERVER  " -ForegroundColor White -NoNewline
-    Write-Host " $Version " -ForegroundColor Black -BackgroundColor Cyan
-    Write-Host "    @@@@@  " -ForegroundColor Blue -NoNewline
-    Write-Host "///////         " -ForegroundColor Magenta -NoNewline
-    Write-Host "* Disc Ripper " -ForegroundColor Magenta -NoNewline
+    Write-Host " $Version " -ForegroundColor Black -BackgroundColor White
+    Write-Host "    @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "///////         " -ForegroundColor DarkGray -NoNewline
+    Write-Host "Disc Ripper " -ForegroundColor Gray -NoNewline
     Write-Host "- $Edition" -ForegroundColor DarkGray
-    Write-Host "   @@@@@  " -ForegroundColor Blue -NoNewline
-    Write-Host "////             " -ForegroundColor Magenta -NoNewline
-    Write-Host $tagline -ForegroundColor Yellow
-    Write-Host "  @@@@@  " -ForegroundColor Magenta -NoNewline
-    Write-Host "///////" -ForegroundColor Yellow
-    Write-Host " @@@@@  " -ForegroundColor Magenta -NoNewline
-    Write-Host "///////////" -ForegroundColor Yellow
+    Write-Host "   @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "////             " -ForegroundColor DarkGray -NoNewline
+    Write-Host $tagline -ForegroundColor DarkGray
+    Write-Host "  @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "///////" -ForegroundColor DarkGray
+    Write-Host " @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "///////////" -ForegroundColor DarkGray
 }
 
 function Show-Splash {
     Clear-Host
     Write-Host ""
-    Write-Host "$TL$Line60$TR" -ForegroundColor Cyan
-    Write-Host "$V                                                            $V" -ForegroundColor Cyan
-    Write-Host "$V         " -ForegroundColor Cyan -NoNewline
-    Write-Host "     @@@@@  " -ForegroundColor Cyan -NoNewline
-    Write-Host "///////                                " -ForegroundColor Blue -NoNewline
-    Write-Host "$V" -ForegroundColor Cyan
-    Write-Host "$V         " -ForegroundColor Cyan -NoNewline
-    Write-Host "    @@@@@  " -ForegroundColor Cyan -NoNewline
-    Write-Host "/////////                               " -ForegroundColor Blue -NoNewline
-    Write-Host "$V" -ForegroundColor Cyan
-    Write-Host "$V         " -ForegroundColor Blue -NoNewline
-    Write-Host "   @@@@@  " -ForegroundColor Cyan -NoNewline
-    Write-Host "/////////    " -ForegroundColor Magenta -NoNewline
+    Write-Host "$TL$Line60$TR" -ForegroundColor DarkGray
+    Write-Host "$V                                                            $V" -ForegroundColor DarkGray
+    Write-Host "$V         " -ForegroundColor DarkGray -NoNewline
+    Write-Host "     @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "///////                                " -ForegroundColor DarkGray -NoNewline
+    Write-Host "$V" -ForegroundColor DarkGray
+    Write-Host "$V         " -ForegroundColor DarkGray -NoNewline
+    Write-Host "    @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "/////////                               " -ForegroundColor DarkGray -NoNewline
+    Write-Host "$V" -ForegroundColor DarkGray
+    Write-Host "$V         " -ForegroundColor DarkGray -NoNewline
+    Write-Host "   @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "/////////    " -ForegroundColor DarkGray -NoNewline
     Write-Host "ROWE MEDIA SERVER           " -ForegroundColor White -NoNewline
-    Write-Host "$V" -ForegroundColor Blue
-    Write-Host "$V         " -ForegroundColor Blue -NoNewline
-    Write-Host "  @@@@@  " -ForegroundColor Blue -NoNewline
-    Write-Host "///////       " -ForegroundColor Magenta -NoNewline
-    Write-Host "* Disc Ripper $Version           " -ForegroundColor Magenta -NoNewline
-    Write-Host "$V" -ForegroundColor Blue
-    Write-Host "$V         " -ForegroundColor Magenta -NoNewline
-    Write-Host " @@@@@  " -ForegroundColor Blue -NoNewline
-    Write-Host "////           " -ForegroundColor Magenta -NoNewline
+    Write-Host "$V" -ForegroundColor DarkGray
+    Write-Host "$V         " -ForegroundColor DarkGray -NoNewline
+    Write-Host "  @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "///////       " -ForegroundColor DarkGray -NoNewline
+    Write-Host "Disc Ripper $Version             " -ForegroundColor Gray -NoNewline
+    Write-Host "$V" -ForegroundColor DarkGray
+    Write-Host "$V         " -ForegroundColor DarkGray -NoNewline
+    Write-Host " @@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "////           " -ForegroundColor DarkGray -NoNewline
     Write-Host "$Edition             " -ForegroundColor DarkGray -NoNewline
-    Write-Host "$V" -ForegroundColor Magenta
-    Write-Host "$V         " -ForegroundColor Magenta -NoNewline
-    Write-Host "@@@@@  " -ForegroundColor Magenta -NoNewline
-    Write-Host "///////                                     " -ForegroundColor Yellow -NoNewline
-    Write-Host "$V" -ForegroundColor Magenta
-    Write-Host "$V         " -ForegroundColor Yellow -NoNewline
-    Write-Host "@@@@@ " -ForegroundColor Magenta -NoNewline
-    Write-Host "///////////                                  " -ForegroundColor Yellow -NoNewline
-    Write-Host "$V" -ForegroundColor Yellow
-    Write-Host "$V                                                            $V" -ForegroundColor Yellow
-    Write-Host "$V           " -ForegroundColor Yellow -NoNewline
-    Write-Host "* Spinning up the optical deck... *              " -ForegroundColor Cyan -NoNewline
-    Write-Host "$V" -ForegroundColor Yellow
-    Write-Host "$BL$Line60$BR" -ForegroundColor Yellow
+    Write-Host "$V" -ForegroundColor DarkGray
+    Write-Host "$V         " -ForegroundColor DarkGray -NoNewline
+    Write-Host "@@@@@  " -ForegroundColor White -NoNewline
+    Write-Host "///////                                     " -ForegroundColor DarkGray -NoNewline
+    Write-Host "$V" -ForegroundColor DarkGray
+    Write-Host "$V         " -ForegroundColor DarkGray -NoNewline
+    Write-Host "@@@@@ " -ForegroundColor White -NoNewline
+    Write-Host "///////////                                  " -ForegroundColor DarkGray -NoNewline
+    Write-Host "$V" -ForegroundColor DarkGray
+    Write-Host "$V                                                            $V" -ForegroundColor DarkGray
+    Write-Host "$V           " -ForegroundColor DarkGray -NoNewline
+    Write-Host "* " -ForegroundColor Cyan -NoNewline
+    Write-Host "Spinning up the optical deck... " -ForegroundColor DarkGray -NoNewline
+    Write-Host "*              " -ForegroundColor Cyan -NoNewline
+    Write-Host "$V" -ForegroundColor DarkGray
+    Write-Host "$BL$Line60$BR" -ForegroundColor DarkGray
     Write-Host ""
-    Start-Sleep -Milliseconds 1300
+    Start-Sleep -Milliseconds 1200
     Clear-Host
 }
 
@@ -154,31 +155,31 @@ function Show-Step {
     $emptyStr = ([string]$BLK_LIGHT) * $empty
 
     Write-Host ""
-    Write-Host "[" -ForegroundColor Cyan -NoNewline
+    Write-Host "[" -ForegroundColor DarkGray -NoNewline
     Write-Host $fillStr -ForegroundColor Green -NoNewline
     Write-Host $emptyStr -ForegroundColor DarkGray -NoNewline
-    Write-Host "] " -ForegroundColor Cyan -NoNewline
-    Write-Host "Step $Step/$Total " -ForegroundColor Yellow -NoNewline
+    Write-Host "] " -ForegroundColor DarkGray -NoNewline
+    Write-Host "$Step/$Total " -ForegroundColor White -NoNewline
     Write-Host "- $Label" -ForegroundColor White
     Show-Rule
 }
 
-function Show-Ok   { param([string]$Msg) Write-Host "  [OK] " -ForegroundColor Green  -NoNewline; Write-Host $Msg }
-function Show-Info { param([string]$Msg) Write-Host "  [i]  " -ForegroundColor Cyan   -NoNewline; Write-Host $Msg }
-function Show-Warn { param([string]$Msg) Write-Host "  [!]  " -ForegroundColor Yellow -NoNewline; Write-Host $Msg -ForegroundColor Yellow }
-function Show-Err  { param([string]$Msg) Write-Host "  [X]  " -ForegroundColor Red    -NoNewline; Write-Host $Msg -ForegroundColor Red }
+function Show-Ok   { param([string]$Msg) Write-Host "  [OK] " -ForegroundColor Green  -NoNewline; Write-Host $Msg -ForegroundColor Gray }
+function Show-Info { param([string]$Msg) Write-Host "  [i]  " -ForegroundColor Cyan   -NoNewline; Write-Host $Msg -ForegroundColor Gray }
+function Show-Warn { param([string]$Msg) Write-Host "  [!]  " -ForegroundColor Yellow -NoNewline; Write-Host $Msg -ForegroundColor Gray }
+function Show-Err  { param([string]$Msg) Write-Host "  [X]  " -ForegroundColor Red    -NoNewline; Write-Host $Msg -ForegroundColor Gray }
 
 function Show-ModeHeader {
-    param([string]$BadgeText, [ConsoleColor]$BadgeBg, [ConsoleColor]$BadgeFg, [string]$Title, [string]$Subtitle, [ConsoleColor]$Color)
+    param([string]$BadgeText, [ConsoleColor]$BadgeBg, [ConsoleColor]$BadgeFg, [string]$Title, [string]$Subtitle)
     Clear-Host
     Write-Host ""
-    Write-Host "$TL$Line60" -ForegroundColor $Color
-    Write-Host "$V  " -ForegroundColor $Color -NoNewline
+    Write-Host "$TL$Line60" -ForegroundColor DarkGray
+    Write-Host "$V  " -ForegroundColor DarkGray -NoNewline
     Write-Host " $BadgeText " -ForegroundColor $BadgeFg -BackgroundColor $BadgeBg -NoNewline
     Write-Host "  $Title" -ForegroundColor White
-    Write-Host "$V  " -ForegroundColor $Color -NoNewline
+    Write-Host "$V  " -ForegroundColor DarkGray -NoNewline
     Write-Host $Subtitle -ForegroundColor DarkGray
-    Write-Host "$BL$Line60" -ForegroundColor $Color
+    Write-Host "$BL$Line60" -ForegroundColor DarkGray
     Write-Host ""
 }
 
@@ -192,16 +193,17 @@ function Show-HomeScreen {
     $activeTemp = if ($UseAltDrive -eq 0) { $TempMain } else { $TempAlt }
     $freeSpace  = Get-FreeSpaceText -Path $activeTemp
     $discInfo   = Get-OpticalStatus
-    $movieMark  = if (Test-Path $MovieLib) { "[OK]" } else { "[--]" }
+    $movieMark  = if (Test-Path $MovieLib) { "[OK]" } else { "[X]" }
     $movieCol   = if (Test-Path $MovieLib) { "Green" } else { "Red" }
-    $tvMark     = if (Test-Path $TvLib)    { "[OK]" } else { "[--]" }
+    $tvMark     = if (Test-Path $TvLib)    { "[OK]" } else { "[X]" }
     $tvCol      = if (Test-Path $TvLib)    { "Green" } else { "Red" }
 
-    $dashTop = "$TL$H * DASHBOARD " + (([string]$H) * 46)
-    Write-Host $dashTop -ForegroundColor Magenta
+    $dashTop = "$TL$H DASHBOARD " + (([string]$H) * 48)
+    Write-Host $dashTop -ForegroundColor DarkGray
 
     Write-Host "$V  Optical   : " -ForegroundColor DarkGray -NoNewline
-    Write-Host $discInfo.Text -ForegroundColor $discInfo.Color
+    Write-Host "$($discInfo.Dot) " -ForegroundColor $discInfo.DotColor -NoNewline
+    Write-Host $discInfo.Text -ForegroundColor $discInfo.TextColor
 
     Write-Host "$V  Temp Dir  : " -ForegroundColor DarkGray -NoNewline
     if ($UseAltDrive -eq 0) {
@@ -209,61 +211,63 @@ function Show-HomeScreen {
     } else {
         Write-Host " ALTERNATE " -ForegroundColor Black -BackgroundColor Yellow -NoNewline
     }
-    Write-Host " $activeTemp " -ForegroundColor Cyan -NoNewline
-    Write-Host "($freeSpace)" -ForegroundColor Yellow
+    Write-Host " $activeTemp " -ForegroundColor Gray -NoNewline
+    Write-Host "($freeSpace)" -ForegroundColor DarkGray
 
     Write-Host "$V  Movies    : " -ForegroundColor DarkGray -NoNewline
     Write-Host "$movieMark " -ForegroundColor $movieCol -NoNewline
-    Write-Host $MovieLib -ForegroundColor Gray
+    Write-Host $MovieLib -ForegroundColor DarkGray
 
     Write-Host "$V  TV Shows  : " -ForegroundColor DarkGray -NoNewline
     Write-Host "$tvMark " -ForegroundColor $tvCol -NoNewline
-    Write-Host $TvLib -ForegroundColor Gray
+    Write-Host $TvLib -ForegroundColor DarkGray
 
     if ($SessionRips -gt 0) {
         Write-Host "$V  Session   : " -ForegroundColor DarkGray -NoNewline
-        Write-Host "* $SessionRips disc(s) ripped this session" -ForegroundColor Green
+        Write-Host "* " -ForegroundColor Green -NoNewline
+        Write-Host "$SessionRips " -ForegroundColor White -NoNewline
+        Write-Host "disc(s) ripped this session" -ForegroundColor DarkGray
     }
 
-    Write-Host "$BL$Line60" -ForegroundColor Magenta
+    Write-Host "$BL$Line60" -ForegroundColor DarkGray
     Write-Host ""
 
-    $menuTop = "$TL$H * WHAT WOULD YOU LIKE TO DO? " + (([string]$H) * 29) + "$TR"
-    Write-Host $menuTop -ForegroundColor Cyan
-    Write-Host "$V                                                            $V" -ForegroundColor Cyan
+    $menuTop = "$TL$H SELECT MODE " + (([string]$H) * 46) + "$TR"
+    Write-Host $menuTop -ForegroundColor DarkGray
+    Write-Host "$V                                                            $V" -ForegroundColor DarkGray
 
-    Write-Host "$V   " -ForegroundColor Cyan -NoNewline
+    Write-Host "$V   " -ForegroundColor DarkGray -NoNewline
     Write-Host "[1 / m]" -ForegroundColor Green -NoNewline
     Write-Host "  Movie Mode      " -ForegroundColor White -NoNewline
     Write-Host "Rip feature, tag & file by year " -ForegroundColor DarkGray -NoNewline
-    Write-Host "$V" -ForegroundColor Cyan
+    Write-Host "$V" -ForegroundColor DarkGray
 
-    Write-Host "$V   " -ForegroundColor Blue -NoNewline
+    Write-Host "$V   " -ForegroundColor DarkGray -NoNewline
     Write-Host "[2 / t]" -ForegroundColor Cyan -NoNewline
     Write-Host "  TV Show Mode    " -ForegroundColor White -NoNewline
     Write-Host "Rip all tracks to Season folder " -ForegroundColor DarkGray -NoNewline
-    Write-Host "$V" -ForegroundColor Blue
+    Write-Host "$V" -ForegroundColor DarkGray
 
-    Write-Host "$V   " -ForegroundColor Magenta -NoNewline
+    Write-Host "$V   " -ForegroundColor DarkGray -NoNewline
     Write-Host "[3 / d]" -ForegroundColor Yellow -NoNewline
     Write-Host "  Temp Drive      " -ForegroundColor White -NoNewline
     Write-Host "Switch C:\Temp <-> D:\Temp      " -ForegroundColor DarkGray -NoNewline
-    Write-Host "$V" -ForegroundColor Magenta
+    Write-Host "$V" -ForegroundColor DarkGray
 
-    Write-Host "$V   " -ForegroundColor Magenta -NoNewline
-    Write-Host "[4 / e]" -ForegroundColor Magenta -NoNewline
+    Write-Host "$V   " -ForegroundColor DarkGray -NoNewline
+    Write-Host "[4 / e]" -ForegroundColor White -NoNewline
     Write-Host "  Eject Disc      " -ForegroundColor White -NoNewline
     Write-Host "Pop open the optical drive tray " -ForegroundColor DarkGray -NoNewline
-    Write-Host "$V" -ForegroundColor Magenta
+    Write-Host "$V" -ForegroundColor DarkGray
 
-    Write-Host "$V   " -ForegroundColor Red -NoNewline
+    Write-Host "$V   " -ForegroundColor DarkGray -NoNewline
     Write-Host "[q]    " -ForegroundColor Red -NoNewline
     Write-Host "  Quit            " -ForegroundColor White -NoNewline
     Write-Host "Exit Rowe Disc Ripper           " -ForegroundColor DarkGray -NoNewline
-    Write-Host "$V" -ForegroundColor Red
+    Write-Host "$V" -ForegroundColor DarkGray
 
-    Write-Host "$V                                                            $V" -ForegroundColor Cyan
-    Write-Host "$BL$Line60$BR" -ForegroundColor Cyan
+    Write-Host "$V                                                            $V" -ForegroundColor DarkGray
+    Write-Host "$BL$Line60$BR" -ForegroundColor DarkGray
     Write-Host ""
 }
 
@@ -312,7 +316,7 @@ Set-Alias handbrake $handBrakePath
 # ==========================================
 while ($finished -ne 1) {
     Show-HomeScreen -UseAltDrive $dDrive
-    Write-Host "  $ARR " -ForegroundColor Magenta -NoNewline
+    Write-Host "  $ARR " -ForegroundColor Cyan -NoNewline
     $choice = (Read-Host -Prompt "Choose an option [1-4 / m,t,d,e,q]").ToLower()
 
     if ($choice -eq "m" -or $choice -eq "1") {
@@ -321,8 +325,7 @@ while ($finished -ne 1) {
         while ($inMode) {
             Show-ModeHeader -BadgeText "MOVIE MODE" -BadgeBg Green -BadgeFg Black `
                 -Title "Single Feature Rip" `
-                -Subtitle "For movies only. Type 'back' at title to return home." `
-                -Color Green
+                -Subtitle "For movies only. Type 'back' at title to return home."
 
             Write-Host "  $ARR " -ForegroundColor Green -NoNewline
             $movie = Read-Host -Prompt "Movie title"
@@ -374,16 +377,16 @@ while ($finished -ne 1) {
             $yearDir = Join-Path -Path $MovieLib -ChildPath $year
 
             Write-Host ""
-            $jobTop = "$TL$H * READY TO RIP " + (([string]$H) * 43)
-            Write-Host $jobTop -ForegroundColor Green
+            $jobTop = "$TL$H READY TO RIP " + (([string]$H) * 45)
+            Write-Host $jobTop -ForegroundColor DarkGray
             Write-Host "$V  Output    : " -ForegroundColor DarkGray -NoNewline; Write-Host $outFileName -ForegroundColor White
             Write-Host "$V  Format    : " -ForegroundColor DarkGray -NoNewline; Write-Host $qualityLabel -ForegroundColor $qualityColor
-            Write-Host "$V  Library   : " -ForegroundColor DarkGray -NoNewline; Write-Host $yearDir -ForegroundColor Cyan
-            Write-Host "$V  Temp Dir  : " -ForegroundColor DarkGray -NoNewline; Write-Host "$dir ($tempFree)" -ForegroundColor Yellow
-            Write-Host "$BL$Line60" -ForegroundColor Green
+            Write-Host "$V  Library   : " -ForegroundColor DarkGray -NoNewline; Write-Host $yearDir -ForegroundColor Gray
+            Write-Host "$V  Temp Dir  : " -ForegroundColor DarkGray -NoNewline; Write-Host "$dir ($tempFree)" -ForegroundColor DarkGray
+            Write-Host "$BL$Line60" -ForegroundColor DarkGray
             Write-Host ""
 
-            Write-Host "  $ARR " -ForegroundColor Yellow -NoNewline
+            Write-Host "  $ARR " -ForegroundColor Green -NoNewline
             $confirm = (Read-Host -Prompt "Press [Enter] to start, or type [c] to edit / [h] for home").ToLower()
             if ($confirm -eq "c") {
                 continue
@@ -438,16 +441,17 @@ while ($finished -ne 1) {
 
             $totalTime = [math]::Round(((Get-Date) - $start).TotalMinutes, 2)
             Write-Host ""
-            $doneTop = "$TL$H * MOVIE COMPLETE - POPCORN READY! " + (([string]$H) * 24)
-            Write-Host $doneTop -ForegroundColor Green
-            Write-Host "$V  Movie     : " -ForegroundColor Green -NoNewline; Write-Host $outFileName -ForegroundColor White
-            Write-Host "$V  MakeMKV   : " -ForegroundColor Green -NoNewline; Write-Host "$mkvTime min" -ForegroundColor Yellow
-            Write-Host "$V  HandBrake : " -ForegroundColor Green -NoNewline; Write-Host "$hbTime min" -ForegroundColor Yellow
-            Write-Host "$V  Total     : " -ForegroundColor Green -NoNewline; Write-Host "$totalTime min" -ForegroundColor Cyan
-            Write-Host "$BL$Line60" -ForegroundColor Green
+            Write-Host "$TL$H " -ForegroundColor DarkGray -NoNewline
+            Write-Host "[OK] " -ForegroundColor Green -NoNewline
+            Write-Host ("MOVIE COMPLETE - POPCORN READY! " + (([string]$H) * 21)) -ForegroundColor DarkGray
+            Write-Host "$V  Movie     : " -ForegroundColor DarkGray -NoNewline; Write-Host $outFileName -ForegroundColor White
+            Write-Host "$V  MakeMKV   : " -ForegroundColor DarkGray -NoNewline; Write-Host "$mkvTime min" -ForegroundColor Gray
+            Write-Host "$V  HandBrake : " -ForegroundColor DarkGray -NoNewline; Write-Host "$hbTime min" -ForegroundColor Gray
+            Write-Host "$V  Total     : " -ForegroundColor DarkGray -NoNewline; Write-Host "$totalTime min" -ForegroundColor Green
+            Write-Host "$BL$Line60" -ForegroundColor DarkGray
             Write-Host ""
 
-            Write-Host "  $ARR " -ForegroundColor Magenta -NoNewline
+            Write-Host "  $ARR " -ForegroundColor Cyan -NoNewline
             $retry = (Read-Host -Prompt "[r] Rip another movie  [h] Home menu  [Enter] Exit").ToLower()
             if ($retry -eq "r") {
                 continue
@@ -463,10 +467,9 @@ while ($finished -ne 1) {
         # TV SHOW MODE
         $inMode = $true
         while ($inMode) {
-            Show-ModeHeader -BadgeText "TV SHOW MODE" -BadgeBg Blue -BadgeFg White `
+            Show-ModeHeader -BadgeText "TV SHOW MODE" -BadgeBg Cyan -BadgeFg Black `
                 -Title "Multi-Track Episode Rip" `
-                -Subtitle "For TV shows & mini-series. Type 'back' at name to return home." `
-                -Color Cyan
+                -Subtitle "For TV shows & mini-series. Type 'back' at name to return home."
 
             Write-Host "  $ARR " -ForegroundColor Cyan -NoNewline
             $showName = Read-Host -Prompt "TV Show name"
@@ -499,15 +502,15 @@ while ($finished -ne 1) {
             $tempFree = Get-FreeSpaceText -Path $tempDir
 
             Write-Host ""
-            $jobTop = "$TL$H * READY TO RIP " + (([string]$H) * 43)
-            Write-Host $jobTop -ForegroundColor Cyan
+            $jobTop = "$TL$H READY TO RIP " + (([string]$H) * 45)
+            Write-Host $jobTop -ForegroundColor DarkGray
             Write-Host "$V  Show      : " -ForegroundColor DarkGray -NoNewline; Write-Host "$showName - $seasonNumber (Disk $diskNumber)" -ForegroundColor White
-            Write-Host "$V  Library   : " -ForegroundColor DarkGray -NoNewline; Write-Host $seasonFolder -ForegroundColor Cyan
-            Write-Host "$V  Temp Dir  : " -ForegroundColor DarkGray -NoNewline; Write-Host "$tempDir ($tempFree)" -ForegroundColor Yellow
-            Write-Host "$BL$Line60" -ForegroundColor Cyan
+            Write-Host "$V  Library   : " -ForegroundColor DarkGray -NoNewline; Write-Host $seasonFolder -ForegroundColor Gray
+            Write-Host "$V  Temp Dir  : " -ForegroundColor DarkGray -NoNewline; Write-Host "$tempDir ($tempFree)" -ForegroundColor DarkGray
+            Write-Host "$BL$Line60" -ForegroundColor DarkGray
             Write-Host ""
 
-            Write-Host "  $ARR " -ForegroundColor Yellow -NoNewline
+            Write-Host "  $ARR " -ForegroundColor Cyan -NoNewline
             $confirm = (Read-Host -Prompt "Press [Enter] to start, or type [c] to edit / [h] for home").ToLower()
             if ($confirm -eq "c") {
                 continue
@@ -557,16 +560,17 @@ while ($finished -ne 1) {
             $filesProcessed = $fileNumber - 1
             $SessionRips++
             Write-Host ""
-            $doneTop = "$TL$H * TV DISC COMPLETE - BINGE-READY! " + (([string]$H) * 24)
-            Write-Host $doneTop -ForegroundColor Cyan
-            Write-Host "$V  Show      : " -ForegroundColor Cyan -NoNewline; Write-Host "$showName - $seasonNumber (Disk $diskNumber)" -ForegroundColor White
-            Write-Host "$V  Tracks    : " -ForegroundColor Cyan -NoNewline; Write-Host "$filesProcessed file(s) moved" -ForegroundColor Green
-            Write-Host "$V  MakeMKV   : " -ForegroundColor Cyan -NoNewline; Write-Host "$mkvTime min" -ForegroundColor Yellow
-            Write-Host "$V  Total     : " -ForegroundColor Cyan -NoNewline; Write-Host "$totalTime min" -ForegroundColor Cyan
-            Write-Host "$BL$Line60" -ForegroundColor Cyan
+            Write-Host "$TL$H " -ForegroundColor DarkGray -NoNewline
+            Write-Host "[OK] " -ForegroundColor Cyan -NoNewline
+            Write-Host ("TV DISC COMPLETE - BINGE-READY! " + (([string]$H) * 21)) -ForegroundColor DarkGray
+            Write-Host "$V  Show      : " -ForegroundColor DarkGray -NoNewline; Write-Host "$showName - $seasonNumber (Disk $diskNumber)" -ForegroundColor White
+            Write-Host "$V  Tracks    : " -ForegroundColor DarkGray -NoNewline; Write-Host "$filesProcessed file(s) moved" -ForegroundColor Green
+            Write-Host "$V  MakeMKV   : " -ForegroundColor DarkGray -NoNewline; Write-Host "$mkvTime min" -ForegroundColor Gray
+            Write-Host "$V  Total     : " -ForegroundColor DarkGray -NoNewline; Write-Host "$totalTime min" -ForegroundColor Cyan
+            Write-Host "$BL$Line60" -ForegroundColor DarkGray
             Write-Host ""
 
-            Write-Host "  $ARR " -ForegroundColor Magenta -NoNewline
+            Write-Host "  $ARR " -ForegroundColor Cyan -NoNewline
             $retry = (Read-Host -Prompt "[r] Rip another disc  [h] Home menu  [Enter] Exit").ToLower()
             if ($retry -eq "r") {
                 continue
@@ -597,9 +601,8 @@ while ($finished -ne 1) {
 
     } elseif ($choice -eq "q") {
         Write-Host ""
-        Write-Host "  * " -ForegroundColor Magenta -NoNewline
-        Write-Host "See you next movie night! " -ForegroundColor White -NoNewline
-        Write-Host "*" -ForegroundColor Yellow
+        Write-Host "  * " -ForegroundColor Cyan -NoNewline
+        Write-Host "See you next movie night!" -ForegroundColor White
         Write-Host ""
         $finished = 1
 

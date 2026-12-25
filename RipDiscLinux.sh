@@ -12,47 +12,31 @@ TEMP_DIR_ALT="/mnt/data/Temp"
 # ==========================================
 
 # ==========================================
-# TERMINAL COLORS & VIBRANT PALETTE
+# MONOCHROME THEME + COLOR POPS
 # ==========================================
 BOLD='\033[1m'
 DIM='\033[2m'
 ITALIC='\033[3m'
 NC='\033[0m'
 
-# Standard & Bright ANSI
-RED='\033[0;31m'
-BRED='\033[1;31m'
-GREEN='\033[0;32m'
-BGREEN='\033[1;32m'
-YELLOW='\033[0;33m'
-BYELLOW='\033[1;33m'
-BLUE='\033[0;34m'
-BBLUE='\033[1;34m'
-MAGENTA='\033[0;35m'
-BMAGENTA='\033[1;35m'
-CYAN='\033[0;36m'
-BCYAN='\033[1;36m'
+# Monochrome base
 WHITE='\033[1;37m'
+LIGHT='\033[0;37m'
 GRAY='\033[0;90m'
 
-# 256-Color Vibrant Accents
-C_NEON_CYAN='\033[1;38;5;51m'
-C_SKY='\033[1;38;5;39m'
-C_INDIGO='\033[1;38;5;99m'
-C_PINK='\033[1;38;5;213m'
-C_CORAL='\033[1;38;5;203m'
-C_GOLD='\033[1;38;5;220m'
-C_MINT='\033[1;38;5;48m'
-C_LAVENDER='\033[0;38;5;183m'
-C_SLATE='\033[0;38;5;245m'
+# Selective color pops
+POP_GREEN='\033[1;32m'
+POP_CYAN='\033[1;36m'
+POP_YELLOW='\033[1;33m'
+POP_RED='\033[1;31m'
 
-# Pill Badges (Background + Bold Foreground)
-BADGE_PRIMARY='\033[1;30;48;5;48m'
-BADGE_ALT='\033[1;30;48;5;220m'
-BADGE_MOVIE='\033[1;30;48;5;48m'
-BADGE_TV='\033[1;37;48;5;33m'
-BADGE_PRESET='\033[1;37;48;5;129m'
-BADGE_VER='\033[1;30;48;5;51m'
+# Subtle pill badges
+BADGE_VER='\033[1;30;47m'       # Black on white
+BADGE_PRIMARY='\033[1;30;42m'   # Black on green
+BADGE_ALT='\033[1;30;43m'       # Black on yellow
+BADGE_MOVIE='\033[1;30;42m'     # Black on green
+BADGE_TV='\033[1;30;46m'        # Black on cyan
+BADGE_PRESET='\033[1;30;47m'    # Black on white
 
 VERSION="v1.6"
 EDITION="Linux Edition"
@@ -98,59 +82,58 @@ get_disc_status() {
         fi
     done
     if [ -z "$dev" ]; then
-        echo "${C_SLATE}No optical drive detected${NC}"
+        echo "${GRAY}No optical drive detected${NC}"
         return
     fi
     local label
     label=$(lsblk -no LABEL "$dev" 2>/dev/null | head -n 1 | xargs)
     if [ -n "$label" ]; then
-        echo "${C_MINT}● Disc Ready:${NC} ${WHITE}${label}${NC}"
+        echo "${POP_GREEN}●${NC} ${WHITE}${label}${NC}"
     else
-        echo "${C_GOLD}○ Drive Ready${NC} ${C_SLATE}(${dev} — insert disc)${NC}"
+        echo "${POP_YELLOW}○${NC} ${LIGHT}Drive ready${NC} ${GRAY}(${dev} — insert disc)${NC}"
     fi
 }
 
 check_path_badge() {
     local path="$1"
     if [ -d "$path" ]; then
-        echo "${C_MINT}✓${NC}"
+        echo "${POP_GREEN}✓${NC}"
     else
-        echo "${C_CORAL}✗${NC}"
+        echo "${POP_RED}✗${NC}"
     fi
 }
 
 hr() {
-    local color="${1:-$C_SLATE}"
-    echo -e "${color}──────────────────────────────────────────────────────────────${NC}"
+    echo -e "${GRAY}──────────────────────────────────────────────────────────────${NC}"
 }
 
 print_logo() {
-    echo -e "  ${C_NEON_CYAN}     @@@@@  ${C_SKY}///////${NC}"
-    echo -e "  ${C_NEON_CYAN}    @@@@@  ${C_SKY}/////////${NC}"
-    echo -e "  ${C_NEON_CYAN}   @@@@@  ${C_INDIGO}/////////${NC}      ${WHITE}ROWE MEDIA SERVER${NC}  ${BADGE_VER} ${VERSION} ${NC}"
-    echo -e "  ${C_SKY}  @@@@@  ${C_INDIGO}///////${NC}         ${C_PINK}✦ Disc Ripper${NC} ${C_SLATE}• ${EDITION}${NC}"
-    echo -e "  ${C_SKY} @@@@@  ${C_PINK}////${NC}             ${C_LAVENDER}${ITALIC}$(get_tagline)${NC}"
-    echo -e "  ${C_INDIGO}@@@@@  ${C_PINK}///////${NC}"
-    echo -e "  ${C_PINK}@@@@@ ${C_GOLD}///////////${NC}"
+    echo -e "  ${WHITE}     @@@@@  ${GRAY}///////${NC}"
+    echo -e "  ${WHITE}    @@@@@  ${GRAY}/////////${NC}"
+    echo -e "  ${WHITE}   @@@@@  ${GRAY}/////////${NC}      ${WHITE}ROWE MEDIA SERVER${NC}  ${BADGE_VER} ${VERSION} ${NC}"
+    echo -e "  ${WHITE}  @@@@@  ${GRAY}///////${NC}         ${LIGHT}Disc Ripper${NC} ${GRAY}• ${EDITION}${NC}"
+    echo -e "  ${WHITE} @@@@@  ${GRAY}////${NC}             ${GRAY}${ITALIC}$(get_tagline)${NC}"
+    echo -e "  ${WHITE}@@@@@  ${GRAY}///////${NC}"
+    echo -e "  ${WHITE}@@@@@ ${GRAY}///////////${NC}"
 }
 
 print_splash() {
     clear
     echo ""
-    echo -e "${C_NEON_CYAN}╭────────────────────────────────────────────────────────────╮${NC}"
-    echo -e "${C_NEON_CYAN}│${NC}                                                            ${C_NEON_CYAN}│${NC}"
-    echo -e "${C_NEON_CYAN}│${NC}         ${C_NEON_CYAN}     @@@@@  ${C_SKY}///////${NC}                                ${C_NEON_CYAN}│${NC}"
-    echo -e "${C_SKY}│${NC}         ${C_NEON_CYAN}    @@@@@  ${C_SKY}/////////${NC}                               ${C_SKY}│${NC}"
-    echo -e "${C_SKY}│${NC}         ${C_NEON_CYAN}   @@@@@  ${C_INDIGO}/////////${NC}    ${WHITE}ROWE MEDIA SERVER${NC}           ${C_SKY}│${NC}"
-    echo -e "${C_INDIGO}│${NC}         ${C_SKY}  @@@@@  ${C_INDIGO}///////${NC}       ${C_PINK}✦ Disc Ripper ${VERSION}${NC}           ${C_INDIGO}│${NC}"
-    echo -e "${C_INDIGO}│${NC}         ${C_SKY} @@@@@  ${C_PINK}////${NC}           ${C_LAVENDER}${EDITION}${NC}               ${C_INDIGO}│${NC}"
-    echo -e "${C_PINK}│${NC}         ${C_INDIGO}@@@@@  ${C_PINK}///////${NC}                                     ${C_PINK}│${NC}"
-    echo -e "${C_PINK}│${NC}         ${C_PINK}@@@@@ ${C_GOLD}///////////${NC}                                  ${C_PINK}│${NC}"
-    echo -e "${C_PINK}│${NC}                                                            ${C_PINK}│${NC}"
-    echo -e "${C_GOLD}│${NC}           ${C_GOLD}✦${NC} ${C_LAVENDER}Spinning up the optical deck...${NC} ${C_GOLD}✦${NC}              ${C_GOLD}│${NC}"
-    echo -e "${C_GOLD}╰────────────────────────────────────────────────────────────╯${NC}"
+    echo -e "${GRAY}╭────────────────────────────────────────────────────────────╮${NC}"
+    echo -e "${GRAY}│${NC}                                                            ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}         ${WHITE}     @@@@@  ${GRAY}///////${NC}                                ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}         ${WHITE}    @@@@@  ${GRAY}/////////${NC}                               ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}         ${WHITE}   @@@@@  ${GRAY}/////////${NC}    ${WHITE}ROWE MEDIA SERVER${NC}           ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}         ${WHITE}  @@@@@  ${GRAY}///////${NC}       ${LIGHT}Disc Ripper ${VERSION}${NC}             ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}         ${WHITE} @@@@@  ${GRAY}////${NC}           ${GRAY}${EDITION}${NC}               ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}         ${WHITE}@@@@@  ${GRAY}///////${NC}                                     ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}         ${WHITE}@@@@@ ${GRAY}///////////${NC}                                  ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}                                                            ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}           ${POP_CYAN}✦${NC} ${GRAY}Spinning up the optical deck...${NC} ${POP_CYAN}✦${NC}              ${GRAY}│${NC}"
+    echo -e "${GRAY}╰────────────────────────────────────────────────────────────╯${NC}"
     echo ""
-    sleep 1.3
+    sleep 1.2
     clear
 }
 
@@ -167,26 +150,25 @@ print_step() {
     for ((i=0; i<empty; i++)); do bar_empty+="░"; done
 
     echo ""
-    echo -e "${C_NEON_CYAN}[${C_MINT}${bar_fill}${C_SLATE}${bar_empty}${C_NEON_CYAN}]${NC} ${C_GOLD}Step ${step}/${total}${NC} ${C_SLATE}•${NC} ${WHITE}${label}${NC}"
-    hr "$C_SLATE"
+    echo -e "${GRAY}[${POP_GREEN}${bar_fill}${GRAY}${bar_empty}]${NC} ${WHITE}${step}/${total}${NC} ${GRAY}•${NC} ${WHITE}${label}${NC}"
+    hr
 }
 
-print_ok()   { echo -e "  ${C_MINT}✓${NC} $1"; }
-print_info() { echo -e "  ${C_SKY}ℹ${NC} $1"; }
-print_warn() { echo -e "  ${C_GOLD}⚠${NC} ${YELLOW}$1${NC}"; }
-print_err()  { echo -e "  ${C_CORAL}✗${NC} ${BRED}$1${NC}"; }
+print_ok()   { echo -e "  ${POP_GREEN}✓${NC} ${LIGHT}$1${NC}"; }
+print_info() { echo -e "  ${POP_CYAN}ℹ${NC} ${LIGHT}$1${NC}"; }
+print_warn() { echo -e "  ${POP_YELLOW}⚠${NC} ${LIGHT}$1${NC}"; }
+print_err()  { echo -e "  ${POP_RED}✗${NC} ${LIGHT}$1${NC}"; }
 
 print_mode_header() {
     local badge="$1"
     local title="$2"
     local subtitle="$3"
-    local color="$4"
     clear
     echo ""
-    echo -e "${color}╭────────────────────────────────────────────────────────────${NC}"
-    echo -e "${color}│${NC}  ${badge}  ${WHITE}${title}${NC}"
-    echo -e "${color}│${NC}  ${C_SLATE}${subtitle}${NC}"
-    echo -e "${color}╰────────────────────────────────────────────────────────────${NC}"
+    echo -e "${GRAY}╭────────────────────────────────────────────────────────────${NC}"
+    echo -e "${GRAY}│${NC}  ${badge}  ${WHITE}${title}${NC}"
+    echo -e "${GRAY}│${NC}  ${GRAY}${subtitle}${NC}"
+    echo -e "${GRAY}╰────────────────────────────────────────────────────────────${NC}"
     echo ""
 }
 
@@ -209,30 +191,30 @@ print_home_screen() {
     echo ""
     print_logo
     echo ""
-    echo -e "${C_INDIGO}╭─ ✦ DASHBOARD ──────────────────────────────────────────────${NC}"
-    echo -e "${C_INDIGO}│${NC}  ${C_LAVENDER}Optical   :${NC} ${disc_info}"
-    echo -e "${C_INDIGO}│${NC}  ${C_LAVENDER}Temp Dir  :${NC} ${temp_badge} ${C_NEON_CYAN}${active_temp}${NC} ${C_SLATE}(${C_GOLD}${free_space}${C_SLATE})${NC}"
-    echo -e "${C_INDIGO}│${NC}  ${C_LAVENDER}Movies    :${NC} ${movie_ok} ${C_SLATE}${MOVIE_LIB}${NC}"
-    echo -e "${C_INDIGO}│${NC}  ${C_LAVENDER}TV Shows  :${NC} ${tv_ok} ${C_SLATE}${TV_LIB}${NC}"
+    echo -e "${GRAY}╭─ DASHBOARD ────────────────────────────────────────────────${NC}"
+    echo -e "${GRAY}│${NC}  ${GRAY}Optical   :${NC} ${disc_info}"
+    echo -e "${GRAY}│${NC}  ${GRAY}Temp Dir  :${NC} ${temp_badge} ${LIGHT}${active_temp}${NC} ${GRAY}(${free_space})${NC}"
+    echo -e "${GRAY}│${NC}  ${GRAY}Movies    :${NC} ${movie_ok} ${GRAY}${MOVIE_LIB}${NC}"
+    echo -e "${GRAY}│${NC}  ${GRAY}TV Shows  :${NC} ${tv_ok} ${GRAY}${TV_LIB}${NC}"
     if [ -n "$PRESET_TYPE" ]; then
         local preset_label="DVD (480p)"
         [ "$PRESET_TYPE" == "b" ] && preset_label="Blu-Ray (1080p)"
-        echo -e "${C_INDIGO}│${NC}  ${C_LAVENDER}Preset    :${NC} ${BADGE_PRESET} ${preset_label} ${NC}"
+        echo -e "${GRAY}│${NC}  ${GRAY}Preset    :${NC} ${BADGE_PRESET} ${preset_label} ${NC}"
     fi
     if [ "$SESSION_RIPS" -gt 0 ]; then
-        echo -e "${C_INDIGO}│${NC}  ${C_LAVENDER}Session   :${NC} ${C_MINT}★ ${SESSION_RIPS} disc(s) ripped this session${NC}"
+        echo -e "${GRAY}│${NC}  ${GRAY}Session   :${NC} ${POP_GREEN}★${NC} ${WHITE}${SESSION_RIPS}${NC} ${GRAY}disc(s) ripped this session${NC}"
     fi
-    echo -e "${C_INDIGO}╰────────────────────────────────────────────────────────────${NC}"
+    echo -e "${GRAY}╰────────────────────────────────────────────────────────────${NC}"
     echo ""
-    echo -e "${C_NEON_CYAN}╭─ ✦ WHAT WOULD YOU LIKE TO DO? ─────────────────────────────╮${NC}"
-    echo -e "${C_NEON_CYAN}│${NC}                                                            ${C_NEON_CYAN}│${NC}"
-    echo -e "${C_NEON_CYAN}│${NC}   ${C_MINT}[1 / m]${NC}  ${WHITE}Movie Mode      ${NC}${C_SLATE}Rip feature, tag & file by year ${NC}${C_NEON_CYAN}│${NC}"
-    echo -e "${C_SKY}│${NC}   ${C_SKY}[2 / t]${NC}  ${WHITE}TV Show Mode    ${NC}${C_SLATE}Rip all tracks to Season folder ${NC}${C_SKY}│${NC}"
-    echo -e "${C_INDIGO}│${NC}   ${C_GOLD}[3 / d]${NC}  ${WHITE}Temp Drive      ${NC}${C_SLATE}Switch Primary ↔ Alternate dir  ${NC}${C_INDIGO}│${NC}"
-    echo -e "${C_PINK}│${NC}   ${C_PINK}[4 / e]${NC}  ${WHITE}Eject Disc      ${NC}${C_SLATE}Pop open the optical drive tray ${NC}${C_PINK}│${NC}"
-    echo -e "${C_CORAL}│${NC}   ${C_CORAL}[q]    ${NC}  ${WHITE}Quit            ${NC}${C_SLATE}Exit Rowe Disc Ripper           ${NC}${C_CORAL}│${NC}"
-    echo -e "${C_CORAL}│${NC}                                                            ${C_CORAL}│${NC}"
-    echo -e "${C_NEON_CYAN}╰────────────────────────────────────────────────────────────╯${NC}"
+    echo -e "${GRAY}╭─ SELECT MODE ──────────────────────────────────────────────╮${NC}"
+    echo -e "${GRAY}│${NC}                                                            ${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}   ${POP_GREEN}[1 / m]${NC}  ${WHITE}Movie Mode      ${NC}${GRAY}Rip feature, tag & file by year ${NC}${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}   ${POP_CYAN}[2 / t]${NC}  ${WHITE}TV Show Mode    ${NC}${GRAY}Rip all tracks to Season folder ${NC}${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}   ${POP_YELLOW}[3 / d]${NC}  ${WHITE}Temp Drive      ${NC}${GRAY}Switch Primary ↔ Alternate dir  ${NC}${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}   ${WHITE}[4 / e]${NC}  ${WHITE}Eject Disc      ${NC}${GRAY}Pop open the optical drive tray ${NC}${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}   ${POP_RED}[q]    ${NC}  ${WHITE}Quit            ${NC}${GRAY}Exit Rowe Disc Ripper           ${NC}${GRAY}│${NC}"
+    echo -e "${GRAY}│${NC}                                                            ${GRAY}│${NC}"
+    echo -e "${GRAY}╰────────────────────────────────────────────────────────────╯${NC}"
     echo ""
 }
 
@@ -300,7 +282,7 @@ fi
 # ==========================================
 while [ "$finished" -ne 1 ]; do
     print_home_screen
-    echo -ne "  ${C_PINK}❯${NC} ${WHITE}Choose an option${NC} ${C_SLATE}[1-4 / m,t,d,e,q]:${NC} "
+    echo -ne "  ${POP_CYAN}❯${NC} ${WHITE}Choose an option${NC} ${GRAY}[1-4 / m,t,d,e,q]:${NC} "
     read -r choice
     choice=$(echo "$choice" | tr '[:upper:]' '[:lower:]')
 
@@ -308,16 +290,16 @@ while [ "$finished" -ne 1 ]; do
         # MOVIE MODE
         in_mode=1
         while [ "$in_mode" -eq 1 ]; do
-            print_mode_header "${BADGE_MOVIE} MOVIE MODE ${NC}" "Single Feature Rip" "For movies only. Type 'back' at title to return home." "$C_MINT"
+            print_mode_header "${BADGE_MOVIE} MOVIE MODE ${NC}" "Single Feature Rip" "For movies only. Type 'back' at title to return home."
 
-            echo -ne "  ${C_MINT}❯${NC} ${WHITE}Movie title:${NC} "
+            echo -ne "  ${POP_GREEN}❯${NC} ${WHITE}Movie title:${NC} "
             read -r movie
             if [ "$(echo "$movie" | tr '[:upper:]' '[:lower:]')" == "back" ] || [ -z "$movie" ]; then
                 in_mode=0
                 continue
             fi
 
-            echo -ne "  ${C_MINT}❯${NC} ${WHITE}Release year:${NC} "
+            echo -ne "  ${POP_GREEN}❯${NC} ${WHITE}Release year:${NC} "
             read -r year
             if [ "$(echo "$year" | tr '[:upper:]' '[:lower:]')" == "back" ]; then
                 in_mode=0
@@ -327,17 +309,17 @@ while [ "$finished" -ne 1 ]; do
             if [ -n "$PRESET_TYPE" ]; then
                 quality_input="$PRESET_TYPE"
             else
-                echo -ne "  ${C_MINT}❯${NC} ${WHITE}Disc type${NC} ${C_SLATE}(${C_SKY}b${C_SLATE} = Blu-Ray 1080p, ${C_GOLD}d${C_SLATE} = DVD 480p):${NC} "
+                echo -ne "  ${POP_GREEN}❯${NC} ${WHITE}Disc type${NC} ${GRAY}(b = Blu-Ray 1080p, d = DVD 480p):${NC} "
                 read -r quality_input
             fi
             quality_input=$(echo "$quality_input" | tr '[:upper:]' '[:lower:]')
 
             if [ "$quality_input" == "b" ]; then
                 quality="- 1080p"
-                quality_badge="${C_SKY}Blu-Ray (1080p)${NC}"
+                quality_badge="${POP_CYAN}Blu-Ray (1080p)${NC}"
             elif [ "$quality_input" == "d" ]; then
                 quality="- 480p"
-                quality_badge="${C_GOLD}DVD (480p)${NC}"
+                quality_badge="${POP_YELLOW}DVD (480p)${NC}"
             else
                 echo ""
                 print_err "Invalid disc type entered. Please use 'b' or 'd'."
@@ -362,14 +344,14 @@ while [ "$finished" -ne 1 ]; do
             yearDir="$MOVIE_LIB/$year"
 
             echo ""
-            echo -e "${C_MINT}╭─ ✦ READY TO RIP ───────────────────────────────────────────${NC}"
-            echo -e "${C_MINT}│${NC}  ${C_LAVENDER}Output    :${NC} ${WHITE}${file_name_formatted}.mkv${NC}"
-            echo -e "${C_MINT}│${NC}  ${C_LAVENDER}Format    :${NC} ${quality_badge}"
-            echo -e "${C_MINT}│${NC}  ${C_LAVENDER}Library   :${NC} ${C_NEON_CYAN}${yearDir}${NC}"
-            echo -e "${C_MINT}│${NC}  ${C_LAVENDER}Temp Dir  :${NC} ${C_SLATE}${dir} (${C_GOLD}${temp_free}${C_SLATE})${NC}"
-            echo -e "${C_MINT}╰────────────────────────────────────────────────────────────${NC}"
+            echo -e "${GRAY}╭─ READY TO RIP ─────────────────────────────────────────────${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Output    :${NC} ${WHITE}${file_name_formatted}.mkv${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Format    :${NC} ${quality_badge}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Library   :${NC} ${LIGHT}${yearDir}${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Temp Dir  :${NC} ${GRAY}${dir} (${temp_free})${NC}"
+            echo -e "${GRAY}╰────────────────────────────────────────────────────────────${NC}"
             echo ""
-            echo -ne "  ${C_GOLD}❯${NC} ${WHITE}Press [Enter] to start${NC} ${C_SLATE}or type [c] to edit / [h] for home:${NC} "
+            echo -ne "  ${POP_GREEN}❯${NC} ${WHITE}Press [Enter] to start${NC} ${GRAY}or type [c] to edit / [h] for home:${NC} "
             read -r confirm
             confirm=$(echo "$confirm" | tr '[:upper:]' '[:lower:]')
             if [ "$confirm" == "c" ]; then
@@ -384,7 +366,7 @@ while [ "$finished" -ne 1 ]; do
             print_step 1 5 "Extracting tracks with MakeMKV"
             $MAKEMKV_CMD mkv disc:0 all "$dir"
             makemkv_time=$(calc_time "$start_time")
-            print_ok "MakeMKV completed in ${C_GOLD}${makemkv_time} min${NC}"
+            print_ok "MakeMKV completed in ${POP_YELLOW}${makemkv_time} min${NC}"
 
             print_step 2 5 "Selecting main feature & removing extras"
             file=$(ls -S "$dir"/*.mkv 2>/dev/null | head -n 1)
@@ -399,7 +381,7 @@ while [ "$finished" -ne 1 ]; do
             start_handbrake=$(date +%s)
             HandBrakeCLI -i "$file" -o "$outFile" --all-subtitles --audio 1,1,2,3,4,5,6,7,8,9,10,11
             hb_time=$(calc_time "$start_handbrake")
-            print_ok "HandBrake completed in ${C_GOLD}${hb_time} min${NC}"
+            print_ok "HandBrake completed in ${POP_YELLOW}${hb_time} min${NC}"
 
             print_step 5 5 "Moving movie to library & cleaning up"
             mkdir -p "$yearDir"
@@ -407,7 +389,7 @@ while [ "$finished" -ne 1 ]; do
             if mv "$outFile" "$yearDir/"; then
                 moveSuccess=true
                 SESSION_RIPS=$((SESSION_RIPS + 1))
-                print_ok "Moved to ${C_NEON_CYAN}${yearDir}/${file_name_formatted}.mkv${NC}"
+                print_ok "Moved to ${WHITE}${yearDir}/${file_name_formatted}.mkv${NC}"
             else
                 moveSuccess=false
                 print_err "Failed to move the movie to the library. Temporary directory will not be cleaned up."
@@ -422,15 +404,15 @@ while [ "$finished" -ne 1 ]; do
 
             total_time=$(calc_time "$start_time")
             echo ""
-            echo -e "${C_MINT}╭─ ★ MOVIE COMPLETE — POPCORN READY! ────────────────────────${NC}"
-            echo -e "${C_MINT}│${NC}  ${C_LAVENDER}Movie     :${NC} ${WHITE}${file_name_formatted}.mkv${NC}"
-            echo -e "${C_MINT}│${NC}  ${C_LAVENDER}MakeMKV   :${NC} ${C_GOLD}${makemkv_time} min${NC}"
-            echo -e "${C_MINT}│${NC}  ${C_LAVENDER}HandBrake :${NC} ${C_GOLD}${hb_time} min${NC}"
-            echo -e "${C_MINT}│${NC}  ${C_LAVENDER}Total     :${NC} ${C_NEON_CYAN}${total_time} min${NC}"
-            echo -e "${C_MINT}╰────────────────────────────────────────────────────────────${NC}"
+            echo -e "${GRAY}╭─ ${POP_GREEN}✓${GRAY} MOVIE COMPLETE — POPCORN READY! ────────────────────────${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Movie     :${NC} ${WHITE}${file_name_formatted}.mkv${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}MakeMKV   :${NC} ${LIGHT}${makemkv_time} min${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}HandBrake :${NC} ${LIGHT}${hb_time} min${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Total     :${NC} ${POP_GREEN}${total_time} min${NC}"
+            echo -e "${GRAY}╰────────────────────────────────────────────────────────────${NC}"
             echo ""
 
-            echo -ne "  ${C_PINK}❯${NC} ${C_MINT}[r]${NC} Rip another movie  ${C_SKY}[h]${NC} Home menu  ${C_SLATE}[Enter] Exit:${NC} "
+            echo -ne "  ${POP_CYAN}❯${NC} ${WHITE}[r]${NC} ${LIGHT}Rip another movie${NC}  ${WHITE}[h]${NC} ${LIGHT}Home menu${NC}  ${GRAY}[Enter] Exit:${NC} "
             read -r retry
             retry=$(echo "$retry" | tr '[:upper:]' '[:lower:]')
             if [ "$retry" == "r" ]; then
@@ -447,16 +429,16 @@ while [ "$finished" -ne 1 ]; do
         # TV SHOW MODE
         in_mode=1
         while [ "$in_mode" -eq 1 ]; do
-            print_mode_header "${BADGE_TV} TV SHOW MODE ${NC}" "Multi-Track Episode Rip" "For TV shows & mini-series. Type 'back' at name to return home." "$C_SKY"
+            print_mode_header "${BADGE_TV} TV SHOW MODE ${NC}" "Multi-Track Episode Rip" "For TV shows & mini-series. Type 'back' at name to return home."
 
-            echo -ne "  ${C_SKY}❯${NC} ${WHITE}TV Show name:${NC} "
+            echo -ne "  ${POP_CYAN}❯${NC} ${WHITE}TV Show name:${NC} "
             read -r showName
             if [ "$(echo "$showName" | tr '[:upper:]' '[:lower:]')" == "back" ] || [ -z "$showName" ]; then
                 in_mode=0
                 continue
             fi
 
-            echo -ne "  ${C_SKY}❯${NC} ${WHITE}Season number${NC} ${C_SLATE}(digit):${NC} "
+            echo -ne "  ${POP_CYAN}❯${NC} ${WHITE}Season number${NC} ${GRAY}(digit):${NC} "
             read -r seasonNumberInput
             if [ "$(echo "$seasonNumberInput" | tr '[:upper:]' '[:lower:]')" == "back" ]; then
                 in_mode=0
@@ -464,7 +446,7 @@ while [ "$finished" -ne 1 ]; do
             fi
             seasonNumber="Season $seasonNumberInput"
 
-            echo -ne "  ${C_SKY}❯${NC} ${WHITE}Disc number:${NC} "
+            echo -ne "  ${POP_CYAN}❯${NC} ${WHITE}Disc number:${NC} "
             read -r diskNumber
 
             seasonFolder="$TV_LIB/$showName/$seasonNumber"
@@ -479,13 +461,13 @@ while [ "$finished" -ne 1 ]; do
             temp_free=$(get_free_space "$tempDir")
 
             echo ""
-            echo -e "${C_SKY}╭─ ✦ READY TO RIP ───────────────────────────────────────────${NC}"
-            echo -e "${C_SKY}│${NC}  ${C_LAVENDER}Show      :${NC} ${WHITE}${showName} — ${seasonNumber} (Disk ${diskNumber})${NC}"
-            echo -e "${C_SKY}│${NC}  ${C_LAVENDER}Library   :${NC} ${C_NEON_CYAN}${seasonFolder}${NC}"
-            echo -e "${C_SKY}│${NC}  ${C_LAVENDER}Temp Dir  :${NC} ${C_SLATE}${tempDir} (${C_GOLD}${temp_free}${C_SLATE})${NC}"
-            echo -e "${C_SKY}╰────────────────────────────────────────────────────────────${NC}"
+            echo -e "${GRAY}╭─ READY TO RIP ─────────────────────────────────────────────${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Show      :${NC} ${WHITE}${showName} — ${seasonNumber} (Disk ${diskNumber})${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Library   :${NC} ${LIGHT}${seasonFolder}${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Temp Dir  :${NC} ${GRAY}${tempDir} (${temp_free})${NC}"
+            echo -e "${GRAY}╰────────────────────────────────────────────────────────────${NC}"
             echo ""
-            echo -ne "  ${C_GOLD}❯${NC} ${WHITE}Press [Enter] to start${NC} ${C_SLATE}or type [c] to edit / [h] for home:${NC} "
+            echo -ne "  ${POP_CYAN}❯${NC} ${WHITE}Press [Enter] to start${NC} ${GRAY}or type [c] to edit / [h] for home:${NC} "
             read -r confirm
             confirm=$(echo "$confirm" | tr '[:upper:]' '[:lower:]')
             if [ "$confirm" == "c" ]; then
@@ -501,7 +483,7 @@ while [ "$finished" -ne 1 ]; do
             print_step 1 4 "Extracting all tracks with MakeMKV"
             $MAKEMKV_CMD mkv disc:0 all "$tempDir"
             makemkv_time=$(calc_time "$start_time")
-            print_ok "MakeMKV completed in ${C_GOLD}${makemkv_time} min${NC}"
+            print_ok "MakeMKV completed in ${POP_YELLOW}${makemkv_time} min${NC}"
 
             print_step 2 4 "Ejecting disc"
             eject_disc
@@ -519,10 +501,10 @@ while [ "$finished" -ne 1 ]; do
                 start_handbrake=$(date +%s)
                 HandBrakeCLI -i "$file" -o "$outFile" --all-subtitles --audio 1,1,2,3,4,5,6,7,8,9,10,11
                 hb_time=$(calc_time "$start_handbrake")
-                print_ok "File ${fileNumber} encoded in ${C_GOLD}${hb_time} min${NC}"
+                print_ok "File ${fileNumber} encoded in ${POP_YELLOW}${hb_time} min${NC}"
 
                 mv "$outFile" "$seasonFolder/"
-                print_ok "Moved to ${C_NEON_CYAN}${seasonFolder}/${baseName}.mkv${NC}"
+                print_ok "Moved to ${WHITE}${seasonFolder}/${baseName}.mkv${NC}"
                 fileNumber=$((fileNumber + 1))
             done
 
@@ -534,15 +516,15 @@ while [ "$finished" -ne 1 ]; do
             files_processed=$((fileNumber - 1))
             SESSION_RIPS=$((SESSION_RIPS + 1))
             echo ""
-            echo -e "${C_SKY}╭─ ★ TV DISC COMPLETE — BINGE-READY! ────────────────────────${NC}"
-            echo -e "${C_SKY}│${NC}  ${C_LAVENDER}Show      :${NC} ${WHITE}${showName} — ${seasonNumber} (Disk ${diskNumber})${NC}"
-            echo -e "${C_SKY}│${NC}  ${C_LAVENDER}Tracks    :${NC} ${C_MINT}${files_processed} file(s) moved${NC}"
-            echo -e "${C_SKY}│${NC}  ${C_LAVENDER}MakeMKV   :${NC} ${C_GOLD}${makemkv_time} min${NC}"
-            echo -e "${C_SKY}│${NC}  ${C_LAVENDER}Total     :${NC} ${C_NEON_CYAN}${total_time} min${NC}"
-            echo -e "${C_SKY}╰────────────────────────────────────────────────────────────${NC}"
+            echo -e "${GRAY}╭─ ${POP_CYAN}✓${GRAY} TV DISC COMPLETE — BINGE-READY! ────────────────────────${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Show      :${NC} ${WHITE}${showName} — ${seasonNumber} (Disk ${diskNumber})${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Tracks    :${NC} ${POP_GREEN}${files_processed} file(s) moved${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}MakeMKV   :${NC} ${LIGHT}${makemkv_time} min${NC}"
+            echo -e "${GRAY}│${NC}  ${GRAY}Total     :${NC} ${POP_CYAN}${total_time} min${NC}"
+            echo -e "${GRAY}╰────────────────────────────────────────────────────────────${NC}"
             echo ""
 
-            echo -ne "  ${C_PINK}❯${NC} ${C_SKY}[r]${NC} Rip another disc  ${C_MINT}[h]${NC} Home menu  ${C_SLATE}[Enter] Exit:${NC} "
+            echo -ne "  ${POP_CYAN}❯${NC} ${WHITE}[r]${NC} ${LIGHT}Rip another disc${NC}  ${WHITE}[h]${NC} ${LIGHT}Home menu${NC}  ${GRAY}[Enter] Exit:${NC} "
             read -r retry
             retry=$(echo "$retry" | tr '[:upper:]' '[:lower:]')
             if [ "$retry" == "r" ]; then
@@ -574,7 +556,7 @@ while [ "$finished" -ne 1 ]; do
 
     elif [ "$choice" == "q" ]; then
         echo ""
-        echo -e "  ${C_PINK}✦${NC} ${WHITE}See you next movie night!${NC} ${C_GOLD}✦${NC}"
+        echo -e "  ${POP_CYAN}✦${NC} ${WHITE}See you next movie night!${NC}"
         echo ""
         finished=1
 
