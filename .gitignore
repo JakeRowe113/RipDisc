@@ -3,3 +3,5 @@ dll/
 *.dll
 __pycache__/
 *.pyc
+gui/node_modules/
+gui/package-lock.json

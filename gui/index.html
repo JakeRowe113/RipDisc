@@ -1,0 +1,1611 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>RipDisc</title>
+    <style>
+        :root {
+            --bg: #070709;
+            --surface: #111115;
+            --surface-hover: #18181f;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.18);
+            --text: #f4f4f5;
+            --muted: #71717a;
+            --soft: #a1a1aa;
+            --success: #4ade80;
+            --warn: #fbbf24;
+            --danger: #f87171;
+            --cyan: #38bdf8;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* === AMBIENT CINEMATIC BACKDROP ORBS === */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .ambient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(110px);
+            opacity: 0.32;
+            transition: opacity 0.8s ease, transform 1s ease, background 0.8s ease;
+        }
+
+        .orb-1 {
+            width: 560px;
+            height: 560px;
+            top: -160px;
+            left: 15%;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.55), transparent 70%);
+            animation: drift-orb-1 14s ease-in-out infinite alternate;
+        }
+
+        .orb-2 {
+            width: 520px;
+            height: 520px;
+            bottom: -180px;
+            right: 12%;
+            background: radial-gradient(circle, rgba(238, 165, 9, 0.45), rgba(203, 45, 67, 0.25) 50%, transparent 72%);
+            animation: drift-orb-2 17s ease-in-out infinite alternate;
+        }
+
+        body.state-ripping .orb-1 {
+            opacity: 0.55;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.72), transparent 70%);
+            animation-duration: 7s;
+        }
+
+        body.state-ripping .orb-2 {
+            opacity: 0.5;
+            background: radial-gradient(circle, rgba(74, 222, 128, 0.55), rgba(56, 189, 248, 0.3) 55%, transparent 72%);
+            animation-duration: 9s;
+        }
+
+        body.state-done-ok .orb-1,
+        body.state-done-ok .orb-2 {
+            opacity: 0.52;
+            background: radial-gradient(circle, rgba(74, 222, 128, 0.65), transparent 70%);
+        }
+
+        @keyframes drift-orb-1 {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(90px, 60px) scale(1.18); }
+        }
+
+        @keyframes drift-orb-2 {
+            0% { transform: translate(0, 0) scale(1.05); }
+            100% { transform: translate(-100px, -70px) scale(1.22); }
+        }
+
+        /* === TOP CHROME === */
+        .topbar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 74px;
+            padding: 0 32px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .topbar-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            pointer-events: auto;
+        }
+
+        .icon-btn {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: rgba(17, 17, 21, 0.85);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border);
+            color: var(--soft);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
+        }
+
+        .icon-btn:hover:not(:disabled), .icon-btn:focus:not(:disabled) {
+            background: var(--surface-hover);
+            border-color: var(--border-strong);
+            color: #ffffff;
+            outline: none;
+        }
+
+        .icon-btn:active:not(:disabled) { transform: scale(0.94); }
+        .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+
+        .icon-btn svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.85;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .brand-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            padding: 7px 14px 7px 10px;
+            border-radius: 12px;
+            background: rgba(17, 17, 21, 0.72);
+            border: 1px solid var(--border);
+            font-size: 0.9rem;
+            font-weight: 650;
+            letter-spacing: -0.01em;
+        }
+
+        .brand-chip img {
+            width: 22px;
+            height: 22px;
+            object-fit: contain;
+        }
+
+        .disc-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            background: rgba(17, 17, 21, 0.85);
+            backdrop-filter: blur(14px);
+            border: 1px solid var(--border);
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: var(--soft);
+            max-width: 300px;
+        }
+
+        .disc-pill span:last-child {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .disc-pill.ready {
+            color: var(--success);
+            border-color: rgba(74, 222, 128, 0.32);
+            background: rgba(74, 222, 128, 0.08);
+        }
+
+        .disc-pill.warn {
+            color: var(--warn);
+            border-color: rgba(251, 191, 36, 0.28);
+            background: rgba(251, 191, 36, 0.07);
+        }
+
+        .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: currentColor;
+            flex-shrink: 0;
+        }
+
+        /* === PERSISTENT HERO DISC -> 3D SPINNING VINYL/DISC TURNTABLE === */
+        .persistent-disc-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            perspective: 950px;
+            overflow: hidden;
+        }
+
+        .turntable-rig {
+            position: relative;
+            margin-top: max(86px, calc(50vh - 245px));
+            width: 108px;
+            height: 108px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-style: preserve-3d;
+            transition:
+                margin-top 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                width 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                height 0.9s cubic-bezier(0.22, 1, 0.36, 1),
+                transform 1.0s cubic-bezier(0.22, 1, 0.36, 1),
+                opacity 0.5s ease;
+        }
+
+        /* Subtle smaller resting position tightly above inner prompt steps */
+        body.step-inner-prompt .turntable-rig {
+            margin-top: max(82px, calc(50vh - 210px));
+            width: 72px;
+            height: 72px;
+            opacity: 0.92;
+        }
+
+        /* Zoomed top-down 2D spinning disc filling the background on the Track Select screen */
+        body.state-track-select .turntable-rig {
+            margin-top: calc(50vh - min(42vh, 42vw));
+            width: min(84vh, 84vw);
+            height: min(84vh, 84vw);
+            transform: none;
+            opacity: 0.26;
+        }
+
+        /* Dramatic low-angle 3D vinyl turntable spanning wide across the lower screen */
+        body.state-ripping .turntable-rig {
+            margin-top: calc(100vh - 340px);
+            width: min(860px, 88vw);
+            height: min(860px, 88vw);
+            transform: rotateX(76deg) translateZ(0);
+            opacity: 1;
+        }
+
+        body.state-done .turntable-rig {
+            opacity: 0;
+            transform: scale(0.7);
+        }
+
+        /* Table shadow under the 3D platter */
+        .turntable-shadow {
+            position: absolute;
+            inset: 6%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 0, 0, 0.92) 45%, rgba(56, 189, 248, 0.22) 72%, transparent 82%);
+            transform: translateZ(-26px) scale(1.06);
+            opacity: 0;
+            transition: opacity 0.85s ease;
+        }
+
+        body.state-ripping .turntable-shadow {
+            opacity: 1;
+        }
+
+        /* 3D disc edge rim thickness */
+        .turntable-edge {
+            position: absolute;
+            inset: 2%;
+            border-radius: 50%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(56, 189, 248, 0.35) 50%, rgba(12, 12, 16, 0.95));
+            transform: translateZ(-12px);
+            opacity: 0;
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9), 0 0 42px rgba(56, 189, 248, 0.28);
+            transition: opacity 0.75s ease;
+        }
+
+        body.state-ripping .turntable-edge {
+            opacity: 1;
+        }
+
+        /* Spinning vinyl/optical platter */
+        .turntable-platter {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-style: preserve-3d;
+            animation: float-disc-gentle 4.2s ease-in-out infinite;
+        }
+
+        body.state-track-select .turntable-platter {
+            animation: spin-disc 10s linear infinite;
+        }
+
+        body.state-ripping .turntable-platter {
+            animation: spin-disc 2.8s linear infinite;
+        }
+
+        .turntable-platter img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
+            filter: drop-shadow(0 12px 28px rgba(238, 165, 9, 0.22));
+            transition: filter 0.8s ease;
+        }
+
+        body.state-ripping .turntable-platter img {
+            filter: drop-shadow(0 0 36px rgba(56, 189, 248, 0.35)) contrast(1.06);
+        }
+
+        /* Concentric vinyl/optical groove rings visible in 3D ripping mode */
+        .turntable-grooves {
+            position: absolute;
+            inset: 4%;
+            border-radius: 50%;
+            background: repeating-radial-gradient(
+                circle at center,
+                rgba(255, 255, 255, 0.0) 0px,
+                rgba(255, 255, 255, 0.0) 5px,
+                rgba(255, 255, 255, 0.06) 6px,
+                rgba(0, 0, 0, 0.14) 7px
+            );
+            opacity: 0;
+            transition: opacity 0.85s ease;
+            pointer-events: none;
+        }
+
+        body.state-ripping .turntable-grooves {
+            opacity: 0.9;
+        }
+
+        /* Static specular light sheen & optical laser read line across the tilted platter */
+        .turntable-sheen {
+            position: absolute;
+            inset: 3%;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 210deg,
+                transparent 0deg,
+                rgba(255, 255, 255, 0.16) 28deg,
+                rgba(56, 189, 248, 0.24) 44deg,
+                transparent 72deg,
+                transparent 185deg,
+                rgba(238, 165, 9, 0.14) 215deg,
+                transparent 250deg
+            );
+            transform: translateZ(3px);
+            opacity: 0;
+            transition: opacity 0.85s ease;
+            pointer-events: none;
+        }
+
+        body.state-ripping .turntable-sheen {
+            opacity: 1;
+        }
+
+        .turntable-pulse {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px solid rgba(56, 189, 248, 0.5);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        body.state-ripping .turntable-pulse {
+            animation: radar-pulse 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        }
+
+        body.state-ripping .turntable-pulse.delay {
+            animation-delay: 1.3s;
+        }
+
+        /* === FULL-PAGE ANIMATED WIZARD STAGE === */
+        .wizard-viewport {
+            position: relative;
+            z-index: 10;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            perspective: 1200px;
+        }
+
+        .step-screen {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 132px 36px 40px;
+            opacity: 0;
+            transform: translate3d(0, 18px, 0) scale(0.985);
+            pointer-events: none;
+            transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .step-screen#step-mode {
+            padding-top: 158px;
+        }
+
+        .step-screen#step-ripping {
+            justify-content: center;
+            padding: 74px 36px 110px;
+        }
+
+        .step-screen#step-ripping .step-inner {
+            gap: 18px;
+            text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+        }
+
+        .step-screen#step-done {
+            padding-top: 80px;
+        }
+
+        .step-screen.from-back {
+            transform: translate3d(0, -18px, 0) scale(0.985);
+        }
+
+        .step-screen.active {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+            pointer-events: auto;
+        }
+
+        .step-screen.exit-forward {
+            opacity: 0;
+            transform: translate3d(0, -18px, 0) scale(0.985);
+        }
+
+        .step-screen.exit-back {
+            opacity: 0;
+            transform: translate3d(0, 18px, 0) scale(0.985);
+        }
+
+        /* Light staggered reveal */
+        .step-screen .step-inner > * {
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .step-screen.active .step-inner > * {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .step-screen.active .step-inner > *:nth-child(1) { transition-delay: 0.02s; }
+        .step-screen.active .step-inner > *:nth-child(2) { transition-delay: 0.05s; }
+        .step-screen.active .step-inner > *:nth-child(3) { transition-delay: 0.09s; }
+        .step-screen.active .step-inner > *:nth-child(4) { transition-delay: 0.13s; }
+        .step-screen.active .step-inner > *:nth-child(5) { transition-delay: 0.17s; }
+
+        .step-inner {
+            width: 100%;
+            max-width: 640px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 22px;
+        }
+
+        .step-eyebrow {
+            font-size: 0.76rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--muted);
+        }
+
+        .step-prompt {
+            margin: 0;
+            font-size: clamp(1.85rem, 3.8vw, 2.55rem);
+            font-weight: 750;
+            letter-spacing: -0.03em;
+            line-height: 1.14;
+            color: #ffffff;
+        }
+
+        .step-sub {
+            margin: -10px 0 0;
+            font-size: 0.94rem;
+            color: var(--soft);
+            line-height: 1.5;
+            max-width: 520px;
+        }
+
+        @keyframes float-disc-gentle {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-6px); }
+        }
+
+        @keyframes radar-pulse {
+            0% { transform: scale(0.96) translateZ(2px); opacity: 0.65; }
+            100% { transform: scale(1.26) translateZ(2px); opacity: 0; }
+        }
+
+        @keyframes spin-disc {
+            from { transform: rotateZ(0deg); }
+            to { transform: rotateZ(360deg); }
+        }
+
+        /* Choice Cards */
+        .choice-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px;
+            width: 100%;
+            margin-top: 6px;
+        }
+
+        .choice-grid.cols-3 {
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+        }
+
+        .choice-card {
+            position: relative;
+            overflow: hidden;
+            background: rgba(17, 17, 21, 0.85);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 30px 22px;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            cursor: pointer;
+            transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1),
+                        background 0.2s ease,
+                        border-color 0.2s ease,
+                        box-shadow 0.24s ease;
+        }
+
+        .choice-card::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(120deg, transparent 25%, rgba(255, 255, 255, 0.09) 50%, transparent 75%);
+            transform: translateX(-120%);
+            transition: transform 0.65s ease;
+            pointer-events: none;
+        }
+
+        .choice-card:hover::after, .choice-card:focus::after {
+            transform: translateX(120%);
+        }
+
+        .choice-card:hover, .choice-card:focus {
+            background: rgba(26, 26, 34, 0.95);
+            border-color: rgba(255, 255, 255, 0.36);
+            transform: translateY(-4px) scale(1.015) rotateX(2deg);
+            box-shadow: 0 18px 36px rgba(0, 0, 0, 0.58);
+            outline: none;
+        }
+
+        .choice-card:active {
+            transform: translateY(-1px) scale(0.985) rotateX(-2deg);
+        }
+
+        .choice-card.selected {
+            border-color: #ffffff;
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .choice-card svg {
+            width: 30px;
+            height: 30px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.6;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+            opacity: 0.9;
+        }
+
+        .choice-title {
+            font-size: 1.12rem;
+            font-weight: 650;
+            letter-spacing: -0.01em;
+        }
+
+        .choice-desc {
+            font-size: 0.8rem;
+            color: var(--muted);
+            line-height: 1.35;
+        }
+
+        /* Hero Input */
+        .hero-input {
+            width: 100%;
+            max-width: 480px;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: 16px;
+            padding: 18px 22px;
+            font-size: 1.25rem;
+            font-weight: 500;
+            color: #ffffff;
+            text-align: center;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
+        }
+
+        .hero-input::placeholder { color: #52525b; }
+
+        .hero-input:focus {
+            border-color: #ffffff;
+            box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.08);
+        }
+
+        /* Summary Card */
+        .summary-card {
+            width: 100%;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 18px;
+            padding: 20px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-align: left;
+        }
+
+        .summary-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 16px;
+            font-size: 0.88rem;
+            padding-bottom: 10px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .summary-row:last-child {
+            padding-bottom: 0;
+            border-bottom: none;
+        }
+
+        .summary-k {
+            color: var(--muted);
+            font-weight: 600;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            flex-shrink: 0;
+        }
+
+        .summary-v {
+            color: #e4e4e7;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            text-align: right;
+            word-break: break-all;
+        }
+
+        /* Buttons */
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: #e4e4e7;
+            border-radius: 12px;
+            padding: 12px 22px;
+            font-size: 0.92rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+        }
+
+        .btn:hover:not(:disabled), .btn:focus:not(:disabled) {
+            background: rgba(255, 255, 255, 0.12);
+            border-color: var(--border-strong);
+            color: #ffffff;
+            outline: none;
+        }
+
+        .btn:active:not(:disabled) { transform: translateY(1px) scale(0.97) rotateX(-3deg); }
+        .btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+        .btn.primary {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: #09090b;
+            padding: 12px 28px;
+        }
+
+        .btn.primary:hover:not(:disabled), .btn.primary:focus:not(:disabled) {
+            background: #e4e4e7;
+            border-color: #e4e4e7;
+            color: #09090b;
+        }
+
+        .btn.danger {
+            background: rgba(248, 113, 113, 0.12);
+            border-color: rgba(248, 113, 113, 0.32);
+            color: var(--danger);
+        }
+
+        .btn.danger:hover:not(:disabled) {
+            background: rgba(248, 113, 113, 0.22);
+        }
+
+        /* Progress Stage */
+        .progress-wrap {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            position: relative;
+            height: 100%;
+            width: 0%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #4ade80);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.5);
+            transition: width 0.3s ease;
+            overflow: hidden;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+            animation: bar-shimmer 1.6s linear infinite;
+        }
+
+        @keyframes bar-shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .pct-big {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: #ffffff;
+        }
+
+        .log-box {
+            width: 100%;
+            margin: 0;
+            padding: 12px 14px;
+            background: #0a0a0d;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--soft);
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.76rem;
+            line-height: 1.5;
+            max-height: 180px;
+            overflow-y: auto;
+            text-align: left;
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        /* Result Icons */
+        .result-circle {
+            position: relative;
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            animation: pop-in 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .result-circle.success::before {
+            content: '';
+            position: absolute;
+            inset: -6px;
+            border-radius: 50%;
+            border: 2px solid rgba(74, 222, 128, 0.55);
+            animation: done-burst 1.2s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        .result-circle svg path,
+        .result-circle svg polyline {
+            stroke-dasharray: 48;
+            stroke-dashoffset: 48;
+            animation: draw-check 0.55s 0.18s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        @keyframes pop-in {
+            0% { transform: scale(0.4); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes done-burst {
+            0% { transform: scale(0.85); opacity: 0.9; }
+            100% { transform: scale(1.9); opacity: 0; }
+        }
+
+        @keyframes draw-check {
+            to { stroke-dashoffset: 0; }
+        }
+
+        .result-circle.success {
+            background: rgba(74, 222, 128, 0.14);
+            border: 1px solid rgba(74, 222, 128, 0.4);
+            color: var(--success);
+        }
+
+        .result-circle.error {
+            background: rgba(248, 113, 113, 0.14);
+            border: 1px solid rgba(248, 113, 113, 0.4);
+            color: var(--danger);
+        }
+
+        /* === SETTINGS OVERLAY VIEW === */
+        .settings-overlay {
+            position: fixed;
+            inset: 0;
+            z-index: 80;
+            background: rgba(7, 7, 9, 0.96);
+            backdrop-filter: blur(22px);
+            display: flex;
+            flex-direction: column;
+            opacity: 0;
+            transform: translateY(20px);
+            pointer-events: none;
+            transition: opacity 0.26s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        .settings-overlay.open {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        .settings-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 36px;
+            border-bottom: 1px solid var(--border);
+            flex-shrink: 0;
+        }
+
+        .settings-header h2 {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 650;
+        }
+
+        .settings-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 28px 36px 64px;
+        }
+
+        .settings-inner {
+            max-width: 760px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .s-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .s-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .s-card h3 {
+            margin: 0;
+            font-size: 0.98rem;
+            font-weight: 650;
+        }
+
+        .s-sub {
+            font-size: 0.8rem;
+            color: var(--muted);
+            line-height: 1.45;
+        }
+
+        .s-input {
+            background: #09090c;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: #ffffff;
+            padding: 10px 12px;
+            font-size: 0.88rem;
+            font-family: inherit;
+            outline: none;
+            width: 100%;
+        }
+
+        .s-input:focus { border-color: var(--border-strong); }
+
+        .s-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+
+        .s-field {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .s-field.full { grid-column: 1 / -1; }
+        .s-field label { font-size: 0.76rem; font-weight: 600; color: var(--soft); }
+
+        .dep-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 0.74rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid var(--border);
+            color: var(--muted);
+        }
+
+        .dep-pill.ready {
+            color: var(--success);
+            border-color: rgba(74, 222, 128, 0.28);
+            background: rgba(74, 222, 128, 0.08);
+        }
+
+        .dep-pill.error {
+            color: var(--danger);
+            border-color: rgba(248, 113, 113, 0.28);
+            background: rgba(248, 113, 113, 0.08);
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 26px;
+            left: 50%;
+            transform: translate(-50%, 14px);
+            background: #18181f;
+            border: 1px solid var(--border-strong);
+            border-radius: 12px;
+            padding: 11px 18px;
+            font-size: 0.86rem;
+            color: #ffffff;
+            box-shadow: 0 18px 44px rgba(0, 0, 0, 0.75);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+            z-index: 120;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translate(-50%, 0);
+        }
+
+        @media (max-width: 680px) {
+            .choice-grid, .choice-grid.cols-3, .s-grid { grid-template-columns: 1fr; }
+            .topbar { padding: 0 18px; }
+        }
+        /* === TRACK SELECTION LIST === */
+        .track-list-wrap {
+            width: 100%;
+            max-width: 680px;
+            max-height: 44vh;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 4px 2px;
+        }
+
+        .track-item {
+            width: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            padding: 13px 16px;
+            border-radius: 14px;
+            background: rgba(17, 17, 21, 0.84);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border);
+            color: var(--text);
+            text-align: left;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+        }
+
+        .track-item:hover, .track-item:focus {
+            background: var(--surface-hover);
+            border-color: var(--border-strong);
+            outline: none;
+        }
+
+        .track-item.selected {
+            background: rgba(74, 222, 128, 0.11);
+            border-color: rgba(74, 222, 128, 0.55);
+        }
+
+        .track-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+
+        .track-check {
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            border: 1.5px solid var(--border-strong);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            color: #070709;
+            background: transparent;
+            font-size: 0.78rem;
+            font-weight: 800;
+        }
+
+        .track-item.radio .track-check {
+            border-radius: 50%;
+        }
+
+        .track-item.selected .track-check {
+            background: var(--success);
+            border-color: var(--success);
+        }
+
+        .track-main {
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+            min-width: 0;
+        }
+
+        .track-title {
+            font-size: 0.94rem;
+            font-weight: 650;
+            color: #ffffff;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .track-meta {
+            font-size: 0.78rem;
+            color: var(--soft);
+        }
+
+        .track-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .track-badge {
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-size: 0.72rem;
+            font-weight: 650;
+            background: rgba(255, 255, 255, 0.06);
+            color: var(--soft);
+            border: 1px solid var(--border);
+        }
+
+        .track-badge.main {
+            background: rgba(238, 165, 9, 0.14);
+            color: #fbbf24;
+            border-color: rgba(238, 165, 9, 0.35);
+        }
+
+        .track-scan-state {
+            padding: 28px 20px;
+            border-radius: 16px;
+            background: rgba(17, 17, 21, 0.78);
+            border: 1px solid var(--border);
+            color: var(--soft);
+            font-size: 0.9rem;
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+    <!-- AMBIENT ANIMATED GLOW -->
+    <div class="ambient-bg">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+    </div>
+
+    <!-- PERSISTENT DISC (STAYS ON SCREEN -> TILTS INTO 3D SPINNING VINYL PLATTER ON RIP) -->
+    <div class="persistent-disc-layer">
+        <div class="turntable-rig">
+            <div class="turntable-shadow"></div>
+            <div class="turntable-edge"></div>
+            <div class="turntable-pulse"></div>
+            <div class="turntable-pulse delay"></div>
+            <div class="turntable-platter">
+                <img src="RipDisc.svg" alt="RipDisc">
+                <div class="turntable-grooves"></div>
+            </div>
+            <div class="turntable-sheen"></div>
+        </div>
+    </div>
+
+    <!-- FLOATING TOP BAR -->
+    <header class="topbar">
+        <div class="topbar-group">
+            <div class="brand-chip">
+                <img src="RipDisc.svg" alt="">
+                <span>RipDisc</span>
+            </div>
+        </div>
+
+        <div class="topbar-group">
+            <div class="disc-pill" id="rip-disc-badge">
+                <span class="dot"></span>
+                <span id="rip-disc-text">Checking drive...</span>
+            </div>
+            <button class="icon-btn" id="rip-btn-bgm" title="Toggle Background Music" onclick="toggleRipBgmMute()" style="display: none;">
+                <svg id="rip-bgm-icon" viewBox="0 0 24 24">
+                    <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                    <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                    <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+                </svg>
+            </button>
+            <button class="icon-btn" id="rip-btn-eject" title="Eject Disc" onclick="ejectOpticalDisc()">
+                <svg viewBox="0 0 24 24">
+                    <polygon points="12 5 4 15 20 15"></polygon>
+                    <line x1="4" y1="19" x2="20" y2="19"></line>
+                </svg>
+            </button>
+            <button class="icon-btn" id="rip-btn-settings" title="Settings" onclick="openRipSettings()">
+                <svg viewBox="0 0 24 24">
+                    <circle cx="12" cy="12" r="3"></circle>
+                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- FULL-PAGE ANIMATED WIZARD -->
+    <main class="wizard-viewport">
+        <!-- STEP 0: CHOOSE MODE -->
+        <section class="step-screen active" id="step-mode">
+            <div class="step-inner">
+                <div class="step-eyebrow">RipDisc</div>
+                <h1 class="step-prompt">What are you ripping?</h1>
+                <div class="choice-grid">
+                    <button class="choice-card" onclick="chooseRipMode('movie')">
+                        <svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="M7 4v16M17 4v16M2 9h5M17 9h5M2 15h5M17 15h5"></path></svg>
+                        <span class="choice-title">Movie</span>
+                        <span class="choice-desc">Extract main feature to Movies library</span>
+                    </button>
+                    <button class="choice-card" onclick="chooseRipMode('tv')">
+                        <svg viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="13" rx="2"></rect><polyline points="17 2 12 7 7 2"></polyline></svg>
+                        <span class="choice-title">TV Show</span>
+                        <span class="choice-desc">Filter &amp; number episodes into Season folder</span>
+                    </button>
+                </div>
+
+                <!-- PENDING FAILED TRANSFER BANNER -->
+                <div class="summary-card" id="pending-transfer-banner" style="display: none; border-color: rgba(251, 191, 36, 0.38); background: rgba(251, 191, 36, 0.07);">
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+                        <div>
+                            <div style="font-size: 0.9rem; font-weight: 650; color: #fbbf24;">Unsaved Rip Ready to Transfer</div>
+                            <div class="s-sub" id="pending-transfer-text" style="color: #d4d4d8; margin-top: 2px;"></div>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <button class="btn primary" style="padding: 8px 14px; font-size: 0.82rem;" onclick="retryPendingTransferNow()">Retry SMB Transfer</button>
+                            <button class="btn" style="padding: 8px 12px; font-size: 0.82rem;" onclick="openRipSettings()">⚙ Paths</button>
+                            <button class="btn danger" style="padding: 8px 12px; font-size: 0.82rem;" onclick="discardPendingTransfer()">Discard</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- MOVIE STEP 1: TITLE -->
+        <section class="step-screen" id="step-movie-title">
+            <div class="step-inner">
+                <div class="step-eyebrow">Movie • Step 1 of 3</div>
+                <h1 class="step-prompt">What's the movie title?</h1>
+                <p class="step-sub" id="movie-title-hint" style="display: none;"></p>
+                <input type="text" id="movie-title" class="hero-input" placeholder="e.g. Interstellar" autocomplete="off" onkeydown="if(event.key==='Enter') nextFromMovieTitle()">
+                <div class="nav-actions">
+                    <button class="btn" onclick="goStep('step-mode', 'back')">← Back</button>
+                    <button class="btn primary" onclick="nextFromMovieTitle()">Continue →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MOVIE STEP 2: YEAR -->
+        <section class="step-screen" id="step-movie-year">
+            <div class="step-inner">
+                <div class="step-eyebrow">Movie • Step 2 of 3</div>
+                <h1 class="step-prompt">What year was it released?</h1>
+                <input type="text" id="movie-year" class="hero-input" style="max-width: 240px;" inputmode="numeric" maxlength="4" placeholder="2014" autocomplete="off" onkeydown="if(event.key==='Enter') nextFromMovieYear()">
+                <div class="nav-actions">
+                    <button class="btn" onclick="goStep('step-movie-title', 'back')">← Back</button>
+                    <button class="btn primary" onclick="nextFromMovieYear()">Continue →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- MOVIE STEP 3: FORMAT -->
+        <section class="step-screen" id="step-movie-format">
+            <div class="step-inner">
+                <div class="step-eyebrow">Movie • Step 3 of 3</div>
+                <h1 class="step-prompt">Choose disc format</h1>
+                <p class="step-sub" id="movie-format-hint" style="display: none;"></p>
+                <div class="choice-grid" id="movie-format-grid">
+                    <button class="choice-card" id="fmt-uhd" style="display: none;" onclick="chooseMovieFormat('u')">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="2.5"></circle></svg>
+                        <span class="choice-title">4K UHD</span>
+                        <span class="choice-desc" id="fmt-uhd-desc">2160p HDR10 • 10-bit H.265 MKV</span>
+                    </button>
+                    <button class="choice-card" id="fmt-bluray" onclick="chooseMovieFormat('b')">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="2.5"></circle></svg>
+                        <span class="choice-title">Blu-Ray</span>
+                        <span class="choice-desc">1080p • MKV with all subtitles</span>
+                    </button>
+                    <button class="choice-card" id="fmt-dvd" onclick="chooseMovieFormat('d')">
+                        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><circle cx="12" cy="12" r="2.5"></circle></svg>
+                        <span class="choice-title">DVD</span>
+                        <span class="choice-desc">480p • MKV with all subtitles</span>
+                    </button>
+                </div>
+                <div class="nav-actions">
+                    <button class="btn" onclick="goStep('step-movie-year', 'back')">← Back</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TV STEP 1: SHOW NAME -->
+        <section class="step-screen" id="step-tv-show">
+            <div class="step-inner">
+                <div class="step-eyebrow">TV Show • Step 1 of 4</div>
+                <h1 class="step-prompt">What's the show name?</h1>
+                <p class="step-sub" id="tv-show-hint" style="display: none;"></p>
+                <input type="text" id="tv-show" class="hero-input" placeholder="e.g. The Office" autocomplete="off" onkeydown="if(event.key==='Enter') nextFromTvShow()">
+                <div class="nav-actions">
+                    <button class="btn" onclick="goStep('step-mode', 'back')">← Back</button>
+                    <button class="btn primary" onclick="nextFromTvShow()">Continue →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TV STEP 2: SEASON -->
+        <section class="step-screen" id="step-tv-season">
+            <div class="step-inner">
+                <div class="step-eyebrow">TV Show • Step 2 of 4</div>
+                <h1 class="step-prompt">Which season?</h1>
+                <input type="text" id="tv-season" class="hero-input" style="max-width: 220px;" inputmode="numeric" maxlength="3" placeholder="1" autocomplete="off" onkeydown="if(event.key==='Enter') nextFromTvSeason()">
+                <div class="nav-actions">
+                    <button class="btn" onclick="goStep('step-tv-show', 'back')">← Back</button>
+                    <button class="btn primary" onclick="nextFromTvSeason()">Continue →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TV STEP 3: STARTING EPISODE -->
+        <section class="step-screen" id="step-tv-ep">
+            <div class="step-inner">
+                <div class="step-eyebrow">TV Show • Step 3 of 4</div>
+                <h1 class="step-prompt">Starting episode number?</h1>
+                <p class="step-sub" id="tv-ep-hint">Auto-detected from existing files in your Season folder.</p>
+                <input type="text" id="tv-start-ep" class="hero-input" style="max-width: 220px;" inputmode="numeric" maxlength="4" placeholder="1" autocomplete="off" onkeydown="if(event.key==='Enter') nextFromTvEp()">
+                <div class="nav-actions">
+                    <button class="btn" onclick="goStep('step-tv-season', 'back')">← Back</button>
+                    <button class="btn primary" onclick="nextFromTvEp()">Continue →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TV STEP 4: DURATION FILTER -->
+        <section class="step-screen" id="step-tv-filter">
+            <div class="step-inner">
+                <div class="step-eyebrow">TV Show • Step 4 of 4</div>
+                <h1 class="step-prompt">Episode length filter?</h1>
+                <div class="choice-grid cols-3">
+                    <button class="choice-card" id="tv-flt-1" onclick="chooseTvFilter('1')">
+                        <span class="choice-title">Half-Hour</span>
+                        <span class="choice-desc">15 – 35 min</span>
+                    </button>
+                    <button class="choice-card" id="tv-flt-2" onclick="chooseTvFilter('2')">
+                        <span class="choice-title">Hour-Long</span>
+                        <span class="choice-desc">35 – 65 min</span>
+                    </button>
+                    <button class="choice-card" id="tv-flt-3" onclick="chooseTvFilter('3')">
+                        <span class="choice-title">All Tracks</span>
+                        <span class="choice-desc">No filter</span>
+                    </button>
+                </div>
+                <div class="nav-actions">
+                    <button class="btn" onclick="goStep('step-tv-ep', 'back')">← Back</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- TRACK MODE CHOICE STEP (RIP ALL VS SELECT TRACKS) -->
+        <section class="step-screen" id="step-track-mode">
+            <div class="step-inner">
+                <div class="step-eyebrow" id="track-mode-eyebrow">Track Mode</div>
+                <h1 class="step-prompt">How should tracks be picked?</h1>
+                <div style="display: flex; flex-direction: column; align-items: center; gap: 14px; width: 100%; max-width: 400px;">
+                    <button class="choice-card selected" id="btn-track-mode-all" onclick="chooseTrackMode('all')" style="width: 100%;">
+                        <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+                        <span class="choice-title">Rip All Tracks</span>
+                        <span class="choice-desc" id="track-mode-all-desc">Default • Start immediately without scanning</span>
+                    </button>
+                    <button class="btn" id="btn-track-mode-select" onclick="chooseTrackMode('select')" style="background: rgba(255,255,255,0.03); border-color: rgba(255,255,255,0.08); color: var(--soft); font-size: 0.84rem; padding: 9px 18px; display: inline-flex; flex-direction: column; align-items: center; gap: 2px;">
+                        <span style="color: #d4d4d8; font-weight: 600;">Or select specific tracks manually</span>
+                        <span id="track-mode-select-desc" style="font-size: 0.74rem; color: var(--muted); font-weight: 400;">Scan disc first &amp; pick exact title(s) to rip</span>
+                    </button>
+                </div>
+                <div class="nav-actions">
+                    <button class="btn" onclick="backFromTrackMode()">← Back</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- SELECT TRACK(S) STEP -->
+        <section class="step-screen" id="step-select-tracks">
+            <div class="step-inner">
+                <div class="step-eyebrow" id="tracks-eyebrow">Disc Tracks</div>
+                <h1 class="step-prompt" id="tracks-prompt">Select track to rip</h1>
+                <p class="step-sub" id="tracks-sub">Scanning disc table of contents so only the selected track(s) are ripped...</p>
+                <div class="track-list-wrap" id="track-list-wrap">
+                    <div class="track-scan-state">Scanning disc with MakeMKV...</div>
+                </div>
+                <div class="nav-actions">
+                    <button class="btn" onclick="backFromTrackSelection()">← Back</button>
+                    <button class="btn" id="btn-rescan-tracks" onclick="scanDiscTitlesForSelection(true)">Rescan</button>
+                    <button class="btn" id="btn-skip-tracks" onclick="skipTrackSelection()">Skip (Rip All)</button>
+                    <button class="btn primary" id="btn-continue-tracks" onclick="continueFromTrackSelection()" disabled>Continue →</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- READY / CONFIRM STEP -->
+        <section class="step-screen" id="step-confirm">
+            <div class="step-inner">
+                <div class="step-eyebrow" id="confirm-eyebrow">Ready to Rip</div>
+                <h1 class="step-prompt" id="confirm-heading">Confirm details</h1>
+                <div class="summary-card" id="confirm-summary"></div>
+                <div class="nav-actions">
+                    <button class="btn" onclick="backFromConfirm()">← Edit</button>
+                    <button class="btn primary" id="btn-start-rip" onclick="startConfiguredRip()">Start Rip</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- RIPPING IN PROGRESS STEP -->
+        <section class="step-screen" id="step-ripping">
+            <div class="step-inner">
+                <div class="step-eyebrow" id="rip-step-eyebrow">Working</div>
+                <h1 class="step-prompt" id="rip-step-title" style="font-size: 1.65rem;">Extracting tracks...</h1>
+                <div class="pct-big" id="rip-pct-label">0.0%</div>
+                <div class="progress-wrap">
+                    <div class="progress-track"><div class="progress-fill" id="rip-progress-fill"></div></div>
+                </div>
+                <p class="step-sub" style="margin-top: -6px;">Ripping in progress — you'll get a desktop notification when it finishes.</p>
+                <pre class="log-box" id="rip-log-box" style="display: none;"></pre>
+                <div class="nav-actions">
+                    <button class="btn" id="btn-toggle-logs" onclick="toggleRipLogs()">Show Logs</button>
+                    <button class="btn danger" id="btn-cancel-rip" onclick="cancelActiveRip()">Cancel Rip</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- DONE / ERROR STEP -->
+        <section class="step-screen" id="step-done">
+            <div class="step-inner">
+                <div class="result-circle success" id="done-icon-circle">
+                    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="20 6 9 17 4 12"></polyline>
+                    </svg>
+                </div>
+                <div class="step-eyebrow" id="done-eyebrow">Finished</div>
+                <h1 class="step-prompt" id="done-title">Rip Complete</h1>
+                <p class="step-sub" id="done-sub"></p>
+                <pre class="log-box" id="done-log-box" style="display: none;"></pre>
+                <div class="nav-actions">
+                    <button class="btn primary" id="btn-retry-smb-done" style="display: none;" onclick="retryPendingTransferNow()">Retry SMB Transfer</button>
+                    <button class="btn danger" id="btn-clean-temp-done" style="display: none;" onclick="cleanFailedRipTempFiles()">Clean Up Temp Files</button>
+                    <button class="btn" id="btn-done-logs" style="display: none;" onclick="toggleDoneLogs()">Show Logs</button>
+                    <button class="btn" id="btn-open-settings-done" style="display: none;" onclick="openRipSettings()">⚙ Check Paths</button>
+                    <button class="btn" onclick="ripAnotherDisc()">Rip Another</button>
+                    <button class="btn primary" id="btn-done-home" onclick="finishAndGoHome()">Done</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- SETTINGS OVERLAY (OPENED BY GEAR ICON) -->
+    <div class="settings-overlay" id="rip-settings-overlay">
+        <div class="settings-header">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <button class="btn" style="padding: 8px 14px;" onclick="closeRipSettings()">← Back</button>
+                <h2>RipDisc Settings</h2>
+            </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;" id="rip-deps-badges"></div>
+        </div>
+
+        <div class="settings-scroll">
+            <div class="settings-inner">
+                <!-- OPTICAL DRIVE CAPABILITIES -->
+                <div class="s-card">
+                    <div class="s-row">
+                        <div>
+                            <h3>Optical Drive Capabilities</h3>
+                            <div class="s-sub" id="rip-drive-model-sub">Detecting optical drive...</div>
+                        </div>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;" id="rip-drive-cap-badges"></div>
+                    </div>
+                    <div class="s-row" style="padding: 10px 14px; background: #09090c; border: 1px solid var(--border); border-radius: 10px;">
+                        <div>
+                            <div style="font-size: 0.88rem; font-weight: 600;">Enable 4K UHD (2160p) Option</div>
+                            <div class="s-sub">Show 4K UHD in the format picker (auto-enabled for UHD &amp; LibreDrive drives)</div>
+                        </div>
+                        <input type="checkbox" id="cfg-enable-4k" onchange="toggleEnable4kOption(this.checked)" style="width: 18px; height: 18px; cursor: pointer;">
+                    </div>
+                    <div class="s-row" style="padding: 10px 14px; background: #09090c; border: 1px solid var(--border); border-radius: 10px;">
+                        <div>
+                            <div style="font-size: 0.88rem; font-weight: 600;">4K UHD Encoding Mode</div>
+                            <div class="s-sub">10-bit H.265 HDR10 uses GPU acceleration when available; Remux skips re-encoding for lossless Dolby Vision + Atmos</div>
+                        </div>
+                        <select id="cfg-uhd-mode" onchange="setUhdMode(this.value)" style="background: #14141a; color: #f4f4f5; border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; font-size: 0.82rem; font-family: inherit;">
+                            <option value="encode">4K HDR10 H.265 (10-bit)</option>
+                            <option value="remux">Lossless 4K Remux (Fastest)</option>
+                        </select>
+                    </div>
+                    <div class="s-row" style="padding: 10px 14px; background: #09090c; border: 1px solid var(--border); border-radius: 10px;">
+                        <div>
+                            <div style="font-size: 0.88rem; font-weight: 600;">Hardware Acceleration</div>
+                            <div class="s-sub" id="rip-hw-accel-sub">Auto-detects NVIDIA NVENC, Intel Quick Sync, or AMD VA-API/VCE with automatic CPU fallback</div>
+                        </div>
+                        <select id="cfg-hw-accel" onchange="setHwAccel(this.value)" style="background: #14141a; color: #f4f4f5; border: 1px solid var(--border-strong); border-radius: 8px; padding: 7px 10px; font-size: 0.82rem; font-family: inherit;">
+                            <option value="auto">Auto (GPU if available)</option>
+                            <option value="cpu">CPU Software Only</option>
+                        </select>
+                    </div>
+                    <div class="s-row" style="padding: 10px 14px; background: #09090c; border: 1px solid var(--border); border-radius: 10px; gap: 16px;">
+                        <div style="min-width: 0;">
+                            <div style="font-size: 0.88rem; font-weight: 600;">Menu Background Music</div>
+                            <div class="s-sub" id="rip-bgm-sub" style="word-break: break-all;">Empty — place ripdisc.mp3 in ~/.config/streaming-device/music/</div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 10px; flex-shrink: 0;">
+                            <input type="range" id="cfg-bgm-volume" min="0" max="100" step="5" value="35" oninput="setRipBgmVolume(this.value)" style="width: 100px; accent-color: var(--success); cursor: pointer;">
+                            <span id="cfg-bgm-vol-label" style="font-size: 0.8rem; color: var(--soft); width: 34px; text-align: right;">35%</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TOOLS & UPDATES -->
+                <div class="s-card">
+                    <div class="s-row">
+                        <h3>Tools &amp; Updates</h3>
+                        <button class="btn primary" id="btn-install-all-tools" style="padding: 8px 16px; font-size: 0.82rem;" onclick="installOrUpdateTool('install-all')">Install / Update All</button>
+                    </div>
+                    <div class="s-row" style="padding: 10px 14px; background: #09090c; border: 1px solid var(--border); border-radius: 10px;">
+                        <div>
+                            <div style="font-size: 0.9rem; font-weight: 600;">MakeMKV</div>
+                            <div class="s-sub" id="tool-makemkv-status">Checking...</div>
+                        </div>
+                        <button class="btn" id="btn-install-makemkv" style="padding: 7px 14px; font-size: 0.8rem;" onclick="installOrUpdateTool('install-makemkv')">Install / Update</button>
+                    </div>
+                    <div class="s-row" style="padding: 10px 14px; background: #09090c; border: 1px solid var(--border); border-radius: 10px;">
+                        <div>
+                            <div style="font-size: 0.9rem; font-weight: 600;">HandBrakeCLI &amp; ffprobe</div>
+                            <div class="s-sub" id="tool-handbrake-status">Checking...</div>
+                        </div>
+                        <button class="btn" id="btn-install-handbrake" style="padding: 7px 14px; font-size: 0.8rem;" onclick="installOrUpdateTool('install-handbrake')">Install / Update</button>
+                    </div>
+                    <pre class="log-box" id="settings-tool-log" style="display: none;"></pre>
+                </div>
+
+                <!-- MAKEMKV KEY -->
+                <div class="s-card">
+                    <div class="s-row">
+                        <h3>MakeMKV Registration Key</h3>
+                        <span class="dep-pill" id="makemkv-key-badge"><span class="dot"></span>Checking...</span>
+                    </div>
+                    <div class="s-field">
+                        <label for="cfg-makemkv-key">Beta / License Key (saved to ~/.MakeMKV/settings.conf)</label>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                            <input type="password" id="cfg-makemkv-key" class="s-input" style="flex: 1; min-width: 210px; font-family: monospace;" placeholder="T-..." autocomplete="off" onkeydown="if(event.key==='Enter') saveMakeMkvKey()">
+                            <button type="button" class="btn" id="btn-toggle-key-vis" style="padding: 9px 14px;" onclick="toggleMakeMkvKeyVis()">Show</button>
+                            <button type="button" class="btn" id="btn-fetch-makemkv-key" style="padding: 9px 14px;" onclick="fetchLatestMakeMkvKey()">Fetch Latest Key</button>
+                            <button type="button" class="btn primary" style="padding: 9px 16px;" onclick="saveMakeMkvKey()">Save</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TEMP DRIVE & LIBRARY PATHS -->
+                <div class="s-card">
+                    <div class="s-row">
+                        <div>
+                            <h3>Library &amp; Temp Paths</h3>
+                            <div class="s-sub" id="rip-temp-summary">Checking free space...</div>
+                        </div>
+                        <button class="btn" id="rip-btn-temp" style="padding: 7px 14px; font-size: 0.82rem;" onclick="toggleTempDrive()">Temp: Main</button>
+                    </div>
+                    <div class="s-grid">
+                        <div class="s-field full">
+                            <label for="cfg-movie-lib">Movies Library</label>
+                            <input type="text" id="cfg-movie-lib" class="s-input">
+                        </div>
+                        <div class="s-field full">
+                            <label for="cfg-tv-lib">TV Shows Library</label>
+                            <input type="text" id="cfg-tv-lib" class="s-input">
+                        </div>
+                        <div class="s-field">
+                            <label for="cfg-temp-main">Primary Temp Directory</label>
+                            <input type="text" id="cfg-temp-main" class="s-input">
+                        </div>
+                        <div class="s-field">
+                            <label for="cfg-temp-alt">Alternate Temp Directory</label>
+                            <input type="text" id="cfg-temp-alt" class="s-input">
+                        </div>
+                    </div>
+                    <div class="s-row" style="justify-content: flex-end;">
+                        <button class="btn" style="padding: 8px 14px;" onclick="resetRipPaths()">Reset Defaults</button>
+                        <button class="btn primary" style="padding: 8px 18px;" onclick="saveRipPaths()">Save Paths</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="toast" id="rip-toast"></div>
+
+    <script src="rip-disc.js"></script>
+</body>
+</html>
