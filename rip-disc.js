@@ -680,6 +680,7 @@
         detectTools();
         refreshDriveAndSpace();
         loadRipSmbMounts();
+        window.loadRipLogs();
     };
 
     window.closeRipSettings = function () {
@@ -1701,6 +1702,64 @@
             try { bgmAudio.pause(); bgmAudio.src = ''; } catch (e) {}
         }
     });
+
+    // === PERSISTENT RIP LOGS ===
+    window.loadRipLogs = async function () {
+        if (!ipcRenderer) return;
+        const sel = document.getElementById('rip-log-select');
+        const sub = document.getElementById('rip-logs-dir-sub');
+        try {
+            const res = await ipcRenderer.invoke('rip-disc-list-logs');
+            if (sub && res && res.logsDir) sub.textContent = `Saved in: ${res.logsDir}`;
+            if (!sel) return;
+            const logs = (res && Array.isArray(res.logs)) ? res.logs : [];
+            if (logs.length === 0) {
+                sel.innerHTML = '<option value="">No saved logs yet</option>';
+                return;
+            }
+            const prev = sel.value;
+            sel.innerHTML = logs.map(l => {
+                const kb = Math.max(1, Math.round((l.size || 0) / 1024));
+                return `<option value="${escapeHtml(l.name)}">${escapeHtml(l.name)} (${kb} KB)</option>`;
+            }).join('');
+            if (prev && logs.some(l => l.name === prev)) sel.value = prev;
+        } catch (e) {}
+    };
+
+    window.viewSelectedRipLog = async function (onlyIfOpen = false) {
+        if (!ipcRenderer) return;
+        const sel = document.getElementById('rip-log-select');
+        const box = document.getElementById('settings-rip-log-viewer');
+        const btn = document.getElementById('btn-view-rip-log');
+        if (!sel || !box) return;
+        if (onlyIfOpen && box.style.display === 'none') return;
+        const filename = sel.value;
+        if (!filename) {
+            if (!onlyIfOpen) showToast('No log file selected');
+            return;
+        }
+        if (!onlyIfOpen && box.style.display !== 'none' && box.dataset.loadedLog === filename) {
+            box.style.display = 'none';
+            if (btn) btn.textContent = 'View Log';
+            return;
+        }
+        const res = await ipcRenderer.invoke('rip-disc-read-log', filename).catch(() => null);
+        if (res && res.ok) {
+            box.textContent = res.content || '(empty log)';
+            box.dataset.loadedLog = filename;
+            box.style.display = 'block';
+            box.scrollTop = box.scrollHeight;
+            if (btn) btn.textContent = 'Hide Log';
+        } else if (!onlyIfOpen) {
+            showToast((res && res.message) || 'Could not read log file');
+        }
+    };
+
+    window.openRipLogsFolder = async function () {
+        if (!ipcRenderer) return;
+        const res = await ipcRenderer.invoke('rip-disc-open-logs-dir').catch(() => null);
+        if (res && !res.ok && res.message) showToast(res.message);
+    };
 
     // === GITHUB APP UPDATER ===
     window.checkAppUpdate = async function (userTriggered = false) {

@@ -14,6 +14,8 @@ const CONFIG_DIR = IS_WIN
   ? path.join(process.env.APPDATA || os.homedir(), 'RipDisc')
   : path.join(os.homedir(), '.config', 'ripdisc');
 const PENDING_FILE = path.join(CONFIG_DIR, 'rip-pending-transfer.json');
+const LOGS_DIR = path.join(CONFIG_DIR, 'logs');
+const MAX_SAVED_LOGS = 30;
 
 function runCmd(bin, args, timeout = 8000) {
   return new Promise((resolve) => {
@@ -156,6 +158,7 @@ class RipJobRunner extends EventEmitter {
     this.lastEmitAt = 0;
     this.lastDriveLetter = '';
     this.queuedPayload = null;
+    this.currentLogFile = '';
     this.state = {
       active: false,
       discEjected: false,
@@ -168,6 +171,7 @@ class RipJobRunner extends EventEmitter {
       doneTitle: '',
       doneSub: '',
       logs: [],
+      lastLogFile: '',
       pendingTransfer: null,
       queuedJob: null,
       lastTempDir: '',
@@ -523,7 +527,102 @@ class RipJobRunner extends EventEmitter {
     if (this.state.logs.length > 260) {
       this.state.logs = this.state.logs.slice(-260);
     }
+    this._appendLogFile(line);
     this._emitState(true);
+  }
+
+  _startLogFile(payload = {}) {
+    try {
+      fs.mkdirSync(LOGS_DIR, { recursive: true });
+      const now = new Date();
+      const pad = (n) => String(n).padStart(2, '0');
+      const stamp = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}_${pad(now.getHours())}-${pad(now.getMinutes())}-${pad(now.getSeconds())}`;
+      const mode = payload.mode === 'tv' ? 'tv' : 'movie';
+      const rawLabel = mode === 'movie'
+        ? `${payload.movie || 'Movie'}_${payload.year || ''}`
+        : `${payload.show || 'TV'}_S${payload.season || 1}`;
+      const safeLabel = String(rawLabel).replace(/[^a-zA-Z0-9._-]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 60) || 'rip';
+      const filePath = path.join(LOGS_DIR, `${stamp}_${safeLabel}.log`);
+      const header = [
+        `=== RipDisc Log — ${now.toISOString()} ===`,
+        `Mode: ${mode} | Label: ${rawLabel}`,
+        `Format: ${payload.format || 'auto'} | UHD Mode: ${payload.uhdMode || 'encode'} | HW Accel: ${payload.hwAccel || 'auto'}`,
+        `Temp Base: ${payload.tempDir || '(none)'} | Library: ${mode === 'movie' ? (payload.movieLib || '') : (payload.tvLib || '')}`,
+        `Pre-extracted: ${Boolean(payload._preExtracted && payload._preExtracted.ok)}`,
+        '==================================================',
+        ''
+      ].join('\n');
+      fs.writeFileSync(filePath, header, 'utf8');
+      this.currentLogFile = filePath;
+      this.state.lastLogFile = filePath;
+      this._pruneOldLogs();
+    } catch (e) {
+      this.currentLogFile = '';
+    }
+  }
+
+  _appendLogFile(line) {
+    if (!line || !this.currentLogFile) return;
+    try {
+      const ts = new Date().toTimeString().slice(0, 8);
+      fs.appendFileSync(this.currentLogFile, `[${ts}] ${line}\n`, 'utf8');
+    } catch (e) {}
+  }
+
+  _pruneOldLogs() {
+    try {
+      const files = fs.readdirSync(LOGS_DIR)
+        .filter(f => f.endsWith('.log'))
+        .map(f => {
+          const full = path.join(LOGS_DIR, f);
+          const st = fs.statSync(full);
+          return { name: f, full, mtimeMs: st.mtimeMs };
+        })
+        .sort((a, b) => b.mtimeMs - a.mtimeMs);
+      for (let i = MAX_SAVED_LOGS; i < files.length; i++) {
+        try { fs.unlinkSync(files[i].full); } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
+  getLogsDir() {
+    try { fs.mkdirSync(LOGS_DIR, { recursive: true }); } catch (e) {}
+    return LOGS_DIR;
+  }
+
+  listLogs() {
+    try {
+      fs.mkdirSync(LOGS_DIR, { recursive: true });
+      const logs = fs.readdirSync(LOGS_DIR)
+        .filter(f => f.endsWith('.log'))
+        .map(f => {
+          const full = path.join(LOGS_DIR, f);
+          const st = fs.statSync(full);
+          return { name: f, path: full, size: st.size, mtimeMs: st.mtimeMs };
+        })
+        .sort((a, b) => b.mtimeMs - a.mtimeMs)
+        .slice(0, MAX_SAVED_LOGS);
+      return { ok: true, logsDir: LOGS_DIR, logs };
+    } catch (err) {
+      return { ok: false, logsDir: LOGS_DIR, logs: [], message: err.message };
+    }
+  }
+
+  readLog(filename) {
+    try {
+      const safeName = path.basename(String(filename || ''));
+      if (!safeName || !safeName.endsWith('.log')) {
+        return { ok: false, message: 'Invalid log filename.' };
+      }
+      const full = path.join(LOGS_DIR, safeName);
+      if (!fs.existsSync(full)) {
+        return { ok: false, message: 'Log file not found.' };
+      }
+      const content = fs.readFileSync(full, 'utf8');
+      return { ok: true, name: safeName, path: full, content };
+    } catch (err) {
+      return { ok: false, message: err.message };
+    }
   }
 
   _setProgress(eyebrow, title, pct, force = false) {
@@ -1178,12 +1277,14 @@ class RipJobRunner extends EventEmitter {
       doneTitle: '',
       doneSub: '',
       logs: [],
+      lastLogFile: this.state.lastLogFile || '',
       pendingTransfer: this.state.pendingTransfer,
       queuedJob: this.state.queuedJob,
       lastTempDir: String(payload.tempDir || '').trim(),
       tempFileCount: 0,
       tempSizeBytes: 0
     };
+    this._startLogFile(payload);
     this._emitState(true);
 
     if (mode === 'movie') {

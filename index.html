@@ -1497,7 +1497,7 @@
                             <div class="s-sub" id="rip-update-sub">Checking JakeRowe113/RipDisc...</div>
                         </div>
                         <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-                            <span class="dep-pill" id="rip-update-badge"><span class="dot"></span>v2.9.0</span>
+                            <span class="dep-pill" id="rip-update-badge"><span class="dot"></span>v2.12.0</span>
                             <button class="btn" id="btn-check-app-update" style="padding: 8px 14px; font-size: 0.82rem;" onclick="checkAppUpdate(true)">Check Now</button>
                             <button class="btn primary" id="btn-apply-app-update" style="display: none; padding: 8px 16px; font-size: 0.82rem;" onclick="applyAppUpdateNow()">Update &amp; Restart</button>
                         </div>
@@ -1623,6 +1623,27 @@
                         <button class="btn" style="padding: 8px 14px;" onclick="resetRipPaths()">Reset Defaults</button>
                         <button class="btn primary" style="padding: 8px 18px;" onclick="saveRipPaths()">Save Paths</button>
                     </div>
+                </div>
+
+                <!-- RIP LOGS -->
+                <div class="s-card">
+                    <div class="s-row">
+                        <div style="min-width: 0;">
+                            <h3>Rip Logs</h3>
+                            <div class="s-sub" id="rip-logs-dir-sub" style="word-break: break-all;">Saved automatically for the last 30 rips</div>
+                        </div>
+                        <div style="display: flex; gap: 8px; flex-wrap: wrap; flex-shrink: 0;">
+                            <button class="btn" style="padding: 7px 12px; font-size: 0.8rem;" onclick="loadRipLogs()">Refresh</button>
+                            <button class="btn" style="padding: 7px 12px; font-size: 0.8rem;" onclick="openRipLogsFolder()">Open Folder</button>
+                        </div>
+                    </div>
+                    <div class="s-row" style="gap: 8px;">
+                        <select id="rip-log-select" onchange="viewSelectedRipLog(true)" style="flex: 1; min-width: 200px; background: #14141a; color: #f4f4f5; border: 1px solid var(--border-strong); border-radius: 8px; padding: 8px 10px; font-size: 0.82rem; font-family: monospace;">
+                            <option value="">No saved logs yet</option>
+                        </select>
+                        <button class="btn primary" id="btn-view-rip-log" style="padding: 8px 14px; font-size: 0.82rem;" onclick="viewSelectedRipLog()">View Log</button>
+                    </div>
+                    <pre class="log-box" id="settings-rip-log-viewer" style="display: none; max-height: 280px;"></pre>
                 </div>
             </div>
         </div>

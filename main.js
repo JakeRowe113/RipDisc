@@ -200,6 +200,13 @@ app.whenReady().then(() => {
   ipcMain.handle('rip-disc-retry-transfer', async (_e, payload = {}) => await ripJobRunner.retryPendingTransfer(payload));
   ipcMain.handle('rip-disc-discard-pending', (_e, payload = {}) => ripJobRunner.discardPendingTransfer(Boolean(payload && payload.cleanTemp)));
   ipcMain.handle('rip-disc-clean-temp', () => ripJobRunner.cleanLastTempDir());
+  ipcMain.handle('rip-disc-list-logs', () => ripJobRunner.listLogs());
+  ipcMain.handle('rip-disc-read-log', (_e, filename) => ripJobRunner.readLog(filename));
+  ipcMain.handle('rip-disc-open-logs-dir', async () => {
+    const dir = ripJobRunner.getLogsDir();
+    const errMsg = await shell.openPath(dir);
+    return { ok: !errMsg, logsDir: dir, message: errMsg || '' };
+  });
 
   // GitHub OTA Updater
   ipcMain.handle('rip-disc-check-update', async () => await updater.checkForUpdate(__dirname));
