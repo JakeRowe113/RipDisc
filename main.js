@@ -8,6 +8,7 @@ const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
 const { RipJobRunner } = require('./rip-job-runner');
+const updater = require('./updater');
 
 const IS_WIN = process.platform === 'win32';
 let mainWindow = null;
@@ -197,6 +198,20 @@ app.whenReady().then(() => {
   ipcMain.handle('rip-disc-retry-transfer', async (_e, payload = {}) => await ripJobRunner.retryPendingTransfer(payload));
   ipcMain.handle('rip-disc-discard-pending', (_e, payload = {}) => ripJobRunner.discardPendingTransfer(Boolean(payload && payload.cleanTemp)));
   ipcMain.handle('rip-disc-clean-temp', () => ripJobRunner.cleanLastTempDir());
+
+  // GitHub OTA Updater
+  ipcMain.handle('rip-disc-check-update', async () => await updater.checkForUpdate(__dirname));
+  ipcMain.handle('rip-disc-apply-update', async () => {
+    if (ripJobRunner && ripJobRunner.getState().active) {
+      return { ok: false, message: 'Cannot update while a disc rip is active. Wait for the rip to finish first.' };
+    }
+    return await updater.applyUpdate(__dirname);
+  });
+  ipcMain.handle('rip-disc-relaunch', () => {
+    isQuitting = true;
+    app.relaunch();
+    app.exit(0);
+  });
 
   ipcMain.handle('rip-disc-install-tool', async (_e, action = 'install-all') => {
     if (IS_WIN) {

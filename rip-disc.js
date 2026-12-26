@@ -1622,6 +1622,83 @@
         }
     });
 
+    // === GITHUB APP UPDATER ===
+    window.checkAppUpdate = async function (userTriggered = false) {
+        if (!ipcRenderer) return;
+        const subEl = document.getElementById('rip-update-sub');
+        const badgeEl = document.getElementById('rip-update-badge');
+        const checkBtn = document.getElementById('btn-check-app-update');
+        const applyBtn = document.getElementById('btn-apply-app-update');
+        const gearBtn = document.getElementById('rip-btn-settings');
+
+        if (checkBtn && userTriggered) { checkBtn.disabled = true; checkBtn.textContent = 'Checking...'; }
+        try {
+            const res = await ipcRenderer.invoke('rip-disc-check-update');
+            if (!res || !res.ok) {
+                if (subEl) subEl.textContent = (res && res.message) || 'Could not reach GitHub.';
+                if (badgeEl) {
+                    badgeEl.className = 'dep-pill error';
+                    badgeEl.innerHTML = `<span class="dot"></span>v${escapeHtml((res && res.currentVersion) || '?')}`;
+                }
+                if (userTriggered) showToast((res && res.message) || 'Update check failed');
+                return;
+            }
+
+            if (res.updateAvailable) {
+                if (badgeEl) {
+                    badgeEl.className = 'dep-pill';
+                    badgeEl.style.color = '#fbbf24';
+                    badgeEl.style.borderColor = 'rgba(251, 191, 36, 0.4)';
+                    badgeEl.innerHTML = `<span class="dot"></span>v${escapeHtml(res.latestVersion)} available`;
+                }
+                if (subEl) {
+                    const note = res.commitMessage ? ` • "${res.commitMessage}"` : '';
+                    subEl.textContent = `Current: v${res.currentVersion} → Latest: v${res.latestVersion} (${res.repo}/${res.branch})${note}`;
+                }
+                if (applyBtn) applyBtn.style.display = '';
+                if (gearBtn) gearBtn.style.borderColor = 'rgba(251, 191, 36, 0.7)';
+                if (userTriggered) showToast(`Update available: v${res.latestVersion}`);
+            } else {
+                if (badgeEl) {
+                    badgeEl.className = 'dep-pill ready';
+                    badgeEl.style.color = '';
+                    badgeEl.style.borderColor = '';
+                    badgeEl.innerHTML = `<span class="dot"></span>v${escapeHtml(res.currentVersion)} (Latest)`;
+                }
+                if (subEl) subEl.textContent = `Up to date with ${res.repo} (${res.branch}${res.localSha ? ` @ ${res.localSha}` : ''})`;
+                if (applyBtn) applyBtn.style.display = 'none';
+                if (gearBtn) gearBtn.style.borderColor = '';
+                if (userTriggered) showToast(`RipDisc v${res.currentVersion} is up to date`);
+            }
+        } catch (err) {
+            if (userTriggered) showToast(err.message || 'Update check failed');
+        } finally {
+            if (checkBtn) { checkBtn.disabled = false; checkBtn.textContent = 'Check Now'; }
+        }
+    };
+
+    window.applyAppUpdateNow = async function () {
+        if (!ipcRenderer) return;
+        const applyBtn = document.getElementById('btn-apply-app-update');
+        const subEl = document.getElementById('rip-update-sub');
+        if (applyBtn) { applyBtn.disabled = true; applyBtn.textContent = 'Updating...'; }
+        if (subEl) subEl.textContent = 'Pulling latest update from GitHub...';
+        try {
+            const res = await ipcRenderer.invoke('rip-disc-apply-update');
+            if (res && res.ok) {
+                showToast(`Updated to v${res.newVersion} — restarting...`);
+                setTimeout(() => ipcRenderer.invoke('rip-disc-relaunch').catch(() => {}), 900);
+            } else {
+                showToast((res && res.message) || 'Update failed');
+                if (subEl) subEl.textContent = (res && res.message) || 'Update failed';
+                if (applyBtn) { applyBtn.disabled = false; applyBtn.textContent = 'Update & Restart'; }
+            }
+        } catch (err) {
+            showToast(err.message || 'Update failed');
+            if (applyBtn) { applyBtn.disabled = false; applyBtn.textContent = 'Update & Restart'; }
+        }
+    };
+
     // Init
     syncPathsForm();
     loadMakeMkvKeyUi();
@@ -1629,6 +1706,7 @@
     refreshDriveAndSpace();
     refreshHwProfile();
     initRipBgm();
+    setTimeout(() => window.checkAppUpdate(false), 2500);
     if (ipcRenderer) {
         ipcRenderer.on('rip-disc-state', (_e, st) => applyBackgroundRipState(st));
         ipcRenderer.invoke('rip-disc-get-state').then(applyBackgroundRipState).catch(() => {});

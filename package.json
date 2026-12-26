@@ -1,6 +1,6 @@
 {
   "name": "ripdisc",
-  "version": "2.8.2",
+  "version": "2.9.1",
   "description": "RipDisc — Standalone cross-platform Electron GUI (Linux & Windows) for MakeMKV + HandBrakeCLI.",
   "main": "main.js",
   "scripts": {
