@@ -1,8 +1,9 @@
 /**
  * main.js
  * Standalone cross-platform (Linux & Windows) Electron entry point for RipDisc.
+ * Supports single-instance reopen and close-to-tray while a rip is active.
  */
-const { app, BrowserWindow, ipcMain, Notification, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, Tray, Menu, nativeImage, dialog, shell } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { spawn } = require('child_process');
@@ -11,9 +12,99 @@ const { RipJobRunner } = require('./rip-job-runner');
 const IS_WIN = process.platform === 'win32';
 let mainWindow = null;
 let ripJobRunner = null;
+let tray = null;
+let isQuitting = false;
+let notifiedTrayOnce = false;
 
 // Allow background menu music to fade in immediately on launch
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
+
+// Single-instance lock: launching RipDisc again brings the hidden/minimized window back
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    showMainWindow();
+  });
+}
+
+function showMainWindow() {
+  if (!mainWindow || mainWindow.isDestroyed()) {
+    createWindow();
+    return;
+  }
+  if (mainWindow.isMinimized()) mainWindow.restore();
+  mainWindow.show();
+  mainWindow.focus();
+}
+
+function createTrayIcon() {
+  // Generate a crisp 22x22 SVG-based tray icon (or load RipDisc.svg)
+  try {
+    const svgPath = path.join(__dirname, 'RipDisc.svg');
+    if (fs.existsSync(svgPath)) {
+      const img = nativeImage.createFromPath(svgPath);
+      if (!img.isEmpty()) return img.resize({ width: 22, height: 22 });
+    }
+  } catch (e) {}
+  return nativeImage.createEmpty();
+}
+
+function updateTrayMenu(state = null) {
+  if (!tray || tray.isDestroyed()) return;
+  const st = state || (ripJobRunner ? ripJobRunner.getState() : null);
+  const statusLabel = (st && st.active)
+    ? `${st.stepTitle || 'Ripping'} — ${Number(st.pct || 0).toFixed(0)}%`
+    : 'Idle';
+  try { tray.setToolTip(`RipDisc (${statusLabel})`); } catch (e) {}
+  const menu = Menu.buildFromTemplate([
+    { label: `RipDisc — ${statusLabel}`, enabled: false },
+    { type: 'separator' },
+    { label: 'Show RipDisc', click: () => showMainWindow() },
+    {
+      label: (st && st.active) ? 'Quit & Cancel Rip' : 'Quit RipDisc',
+      click: async () => {
+        const active = ripJobRunner && ripJobRunner.getState().active;
+        if (active) {
+          const res = await dialog.showMessageBox({
+            type: 'warning',
+            buttons: ['Keep Ripping', 'Cancel Rip & Quit'],
+            defaultId: 0,
+            cancelId: 0,
+            title: 'Rip in Progress',
+            message: 'A disc rip is currently running.',
+            detail: 'Quitting now will cancel the active rip.'
+          });
+          if (res.response !== 1) return;
+        }
+        isQuitting = true;
+        app.quit();
+      }
+    }
+  ]);
+  tray.setContextMenu(menu);
+}
+
+function ensureTray() {
+  if (tray && !tray.isDestroyed()) return tray;
+  try {
+    tray = new Tray(createTrayIcon());
+    tray.on('click', () => showMainWindow());
+    tray.on('double-click', () => showMainWindow());
+    updateTrayMenu();
+  } catch (e) {
+    tray = null;
+  }
+  return tray;
+}
+
+function destroyTray() {
+  if (tray && !tray.isDestroyed()) {
+    try { tray.destroy(); } catch (e) {}
+  }
+  tray = null;
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -32,12 +123,35 @@ function createWindow() {
   });
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
+
+  // If a rip is active when the user clicks Close, hide to tray instead of killing the rip
+  mainWindow.on('close', (event) => {
+    const active = Boolean(ripJobRunner && ripJobRunner.getState().active);
+    if (!isQuitting && active) {
+      event.preventDefault();
+      ensureTray();
+      updateTrayMenu();
+      mainWindow.hide();
+      if (!notifiedTrayOnce && Notification.isSupported()) {
+        notifiedTrayOnce = true;
+        try {
+          new Notification({
+            title: 'RipDisc running in background',
+            body: 'Your rip is still running. Reopen RipDisc from the tray icon or app menu anytime.'
+          }).show();
+        } catch (e) {}
+      }
+    }
+  });
+
   mainWindow.on('closed', () => {
     mainWindow = null;
   });
 }
 
 app.whenReady().then(() => {
+  if (!gotLock) return;
+
   ripJobRunner = new RipJobRunner();
   let lastRipActive = false;
 
@@ -45,16 +159,27 @@ app.whenReady().then(() => {
     if (mainWindow && !mainWindow.isDestroyed()) {
       try { mainWindow.webContents.send('rip-disc-state', st); } catch (e) {}
     }
+    if (tray && !tray.isDestroyed()) {
+      updateTrayMenu(st);
+    }
     if (lastRipActive && !st.active && st.done) {
+      notifiedTrayOnce = false;
       const wasCancelled = /cancel/i.test(String(st.doneSub || ''));
       if (!wasCancelled && Notification.isSupported()) {
         try {
-          new Notification({
+          const n = new Notification({
             title: st.doneTitle || (st.success ? 'Disc Rip Complete' : 'Disc Rip Failed'),
             body: st.doneSub || (st.success ? 'Added to your library.' : 'Open RipDisc for details.')
-          }).show();
+          });
+          n.on('click', () => showMainWindow());
+          n.show();
         } catch (e) {}
       }
+      // If window was hidden in tray and rip finished, bring window back or keep tray clean
+      if (mainWindow && !mainWindow.isDestroyed() && !mainWindow.isVisible()) {
+        showMainWindow();
+      }
+      destroyTray();
     }
     lastRipActive = Boolean(st.active);
   });
@@ -73,7 +198,6 @@ app.whenReady().then(() => {
   ipcMain.handle('rip-disc-discard-pending', (_e, payload = {}) => ripJobRunner.discardPendingTransfer(Boolean(payload && payload.cleanTemp)));
   ipcMain.handle('rip-disc-clean-temp', () => ripJobRunner.cleanLastTempDir());
 
-  // Tool install / update (Linux via pkexec helper; Windows opens official download pages)
   ipcMain.handle('rip-disc-install-tool', async (_e, action = 'install-all') => {
     if (IS_WIN) {
       if (action === 'install-makemkv' || action === 'install-all') {
@@ -102,16 +226,21 @@ app.whenReady().then(() => {
   createWindow();
 
   app.on('activate', () => {
-    if (BrowserWindow.getAllWindows().length === 0) createWindow();
+    showMainWindow();
   });
 });
 
 app.on('before-quit', () => {
+  isQuitting = true;
+  destroyTray();
   if (ripJobRunner) {
     try { ripJobRunner.cancel(); } catch (e) {}
   }
 });
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') app.quit();
+  const active = Boolean(ripJobRunner && ripJobRunner.getState().active);
+  if (!active && process.platform !== 'darwin') {
+    app.quit();
+  }
 });
