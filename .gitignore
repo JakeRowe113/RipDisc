@@ -3,5 +3,10 @@ dll/
 *.dll
 __pycache__/
 *.pyc
-gui/node_modules/
-gui/package-lock.json
+node_modules/
+package-lock.json
+music/*.mp3
+music/*.ogg
+music/*.wav
+music/*.m4a
+music/*.flac

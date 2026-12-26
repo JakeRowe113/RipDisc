@@ -1,0 +1,9 @@
+[Desktop Entry]
+Name=RipDisc (CLI)
+Comment=Terminal disc ripper for DVDs and Blu-Rays
+Exec="/mnt/rowe/Software/RipDisc/cli/RipDiscLinux.sh"
+Icon=/mnt/rowe/Software/RipDisc/RipDisc.svg
+Terminal=true
+Type=Application
+Categories=Utility;
+MimeType=x-content/video-bluray;x-content/video-dvd;

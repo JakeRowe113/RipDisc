@@ -1,9 +1,0 @@
-[Desktop Entry]
-Name=RipDisc (GUI)
-Comment=RipDisc — Standalone Electron GUI for DVD, Blu-Ray & 4K UHD
-Exec="/mnt/rowe/Software/RipDisc/gui/launch-linux.sh"
-Icon=/mnt/rowe/Software/RipDisc/RipDisc.svg
-Terminal=false
-Type=Application
-Categories=Utility;AudioVideo;
-MimeType=x-content/video-bluray;x-content/video-dvd;

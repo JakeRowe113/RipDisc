@@ -1,9 +1,9 @@
 [Desktop Entry]
 Name=RipDisc
-Comment=Rips DVDs and Blu-Rays
-Exec="/mnt/rowe/Software/RipDisc/RipDiscLinux.sh"
-Icon=RipDisc
-Terminal=true
+Comment=DVD, Blu-Ray & 4K UHD Disc Ripper
+Exec="/mnt/rowe/Software/RipDisc/launch-linux.sh"
+Icon=/mnt/rowe/Software/RipDisc/RipDisc.svg
+Terminal=false
 Type=Application
-Categories=Utility;
+Categories=Utility;AudioVideo;
 MimeType=x-content/video-bluray;x-content/video-dvd;
