@@ -6,7 +6,6 @@ __pycache__/
 node_modules/
 package-lock.json
 music/*.mp3
-music/*.ogg
 music/*.wav
 music/*.m4a
 music/*.flac
