@@ -199,6 +199,9 @@ app.whenReady().then(() => {
   ipcMain.handle('rip-disc-clear-done', () => ripJobRunner.clearDone());
   ipcMain.handle('rip-disc-retry-transfer', async (_e, payload = {}) => await ripJobRunner.retryPendingTransfer(payload));
   ipcMain.handle('rip-disc-discard-pending', (_e, payload = {}) => ripJobRunner.discardPendingTransfer(Boolean(payload && payload.cleanTemp)));
+  ipcMain.handle('rip-disc-scan-recoverable', (_e, baseTempDirs = []) => ripJobRunner.scanRecoverableJobs(baseTempDirs));
+  ipcMain.handle('rip-disc-recover-job', async (_e, payload = {}) => await ripJobRunner.recoverFailedJob(payload));
+  ipcMain.handle('rip-disc-discard-failed', (_e, payload = {}) => ripJobRunner.discardFailedJob(payload));
   ipcMain.handle('rip-disc-clean-temp', () => ripJobRunner.cleanLastTempDir());
   ipcMain.handle('rip-disc-list-logs', () => ripJobRunner.listLogs());
   ipcMain.handle('rip-disc-read-log', (_e, filename) => ripJobRunner.readLog(filename));
