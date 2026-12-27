@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RipDisc — Animation State Sandbox</title>
+    <style>
+        :root {
+            --bg: #070709;
+            --surface: #111115;
+            --border: rgba(255, 255, 255, 0.08);
+            --border-strong: rgba(255, 255, 255, 0.18);
+            --text: #f4f4f5;
+            --muted: #71717a;
+            --soft: #a1a1aa;
+            --success: #4ade80;
+            --warn: #fbbf24;
+            --cyan: #38bdf8;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100vh;
+            overflow: hidden;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            user-select: none;
+        }
+
+        /* === AMBIENT CINEMATIC BACKDROP ORBS === */
+        .ambient-bg {
+            position: fixed;
+            inset: 0;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .ambient-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(110px);
+            opacity: 0.32;
+            transition: opacity 0.8s ease, transform 1s ease, background 0.8s ease;
+        }
+
+        .orb-1 {
+            width: 560px;
+            height: 560px;
+            top: -160px;
+            left: 15%;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.55), transparent 70%);
+            animation: drift-orb-1 14s ease-in-out infinite alternate;
+        }
+
+        .orb-2 {
+            width: 520px;
+            height: 520px;
+            bottom: -180px;
+            right: 12%;
+            background: radial-gradient(circle, rgba(238, 165, 9, 0.45), rgba(203, 45, 67, 0.25) 50%, transparent 72%);
+            animation: drift-orb-2 17s ease-in-out infinite alternate;
+        }
+
+        body.state-ripping .orb-1 {
+            opacity: 0.55;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.72), transparent 70%);
+            animation-duration: 7s;
+        }
+
+        body.state-ripping .orb-2 {
+            opacity: 0.5;
+            background: radial-gradient(circle, rgba(74, 222, 128, 0.55), rgba(56, 189, 248, 0.3) 55%, transparent 72%);
+            animation-duration: 9s;
+        }
+
+        body.state-done-ok .orb-1,
+        body.state-done-ok .orb-2 {
+            opacity: 0.52;
+            background: radial-gradient(circle, rgba(74, 222, 128, 0.65), transparent 70%);
+        }
+
+        @keyframes drift-orb-1 {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(90px, 60px) scale(1.18); }
+        }
+
+        @keyframes drift-orb-2 {
+            0% { transform: translate(0, 0) scale(1.05); }
+            100% { transform: translate(-100px, -70px) scale(1.22); }
+        }
+
+        /* === ABSTRACT NOSTALGIC PER-STEP RIPPING ANIMATIONS === */
+        .rip-phase-stage {
+            position: fixed;
+            inset: 0;
+            z-index: 4;
+            pointer-events: none;
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.8s ease;
+        }
+
+        body.state-ripping .rip-phase-stage { opacity: 1; }
+
+        .phase-scanlines {
+            position: absolute;
+            inset: 0;
+            background: repeating-linear-gradient(
+                180deg,
+                rgba(255, 255, 255, 0.018) 0px,
+                rgba(255, 255, 255, 0.018) 1px,
+                transparent 1px,
+                transparent 4px
+            );
+            opacity: 0.55;
+        }
+
+        .phase-layer {
+            position: absolute;
+            inset: 0;
+            opacity: 0;
+            transition: opacity 0.9s ease;
+        }
+
+        body.state-ripping.rip-phase-ejecting .phase-ejecting,
+        body.state-ripping.rip-phase-transcoding .phase-transcoding,
+        body.state-ripping.rip-phase-moving .phase-moving,
+        body.state-ripping.rip-phase-cleaning .phase-cleaning {
+            opacity: 1;
+        }
+
+        body.state-ripping.rip-queue-reading .orb-2 {
+            opacity: 0.62;
+            background: radial-gradient(circle, rgba(56, 189, 248, 0.72), rgba(34, 211, 238, 0.32) 55%, transparent 72%);
+        }
+        body.state-ripping.rip-queue-reading .turntable-edge {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.24), rgba(56, 189, 248, 0.48) 50%, rgba(12, 12, 16, 0.95));
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9), 0 0 52px rgba(56, 189, 248, 0.42);
+        }
+
+        /* 2. EJECTING DISC */
+        body.state-ripping.rip-phase-ejecting .turntable-rig {
+            transform: rotateX(70deg) translateY(42px) translateZ(0);
+        }
+        body.state-ripping.rip-phase-ejecting .orb-1 {
+            background: radial-gradient(circle, rgba(251, 191, 36, 0.68), transparent 70%);
+        }
+        body.state-ripping.rip-phase-ejecting .orb-2 {
+            background: radial-gradient(circle, rgba(245, 158, 11, 0.52), transparent 72%);
+        }
+        body.state-ripping.rip-phase-ejecting .progress-fill {
+            background: linear-gradient(90deg, #f59e0b, #fde047);
+            box-shadow: 0 0 18px rgba(251, 191, 36, 0.55);
+        }
+
+        .eject-arc {
+            position: absolute;
+            left: 50%;
+            bottom: 18%;
+            width: 340px;
+            height: 110px;
+            border-top: 2px solid rgba(251, 191, 36, 0.52);
+            border-radius: 50% 50% 0 0;
+            filter: drop-shadow(0 0 14px rgba(251, 191, 36, 0.45));
+            transform: translateX(-50%);
+            animation: eject-rise 2.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+        .eject-arc.a1 { animation-delay: 0s; }
+        .eject-arc.a2 { width: 440px; animation-delay: 0.8s; }
+        .eject-arc.a3 { width: 540px; animation-delay: 1.6s; }
+
+        @keyframes eject-rise {
+            0% { transform: translate(-50%, 60px) scale(0.85); opacity: 0; }
+            25% { opacity: 0.85; }
+            100% { transform: translate(-50%, -260px) scale(1.18); opacity: 0; }
+        }
+
+        /* 3. TRANSCODING */
+        body.state-ripping.rip-phase-transcoding .orb-1 {
+            background: radial-gradient(circle, rgba(168, 85, 247, 0.68), transparent 70%);
+        }
+        body.state-ripping.rip-phase-transcoding .orb-2 {
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.62), rgba(56, 189, 248, 0.32) 55%, transparent 72%);
+        }
+        body.state-ripping.rip-phase-transcoding .progress-fill {
+            background: linear-gradient(90deg, #8b5cf6, #38bdf8);
+            box-shadow: 0 0 18px rgba(139, 92, 246, 0.55);
+        }
+
+        .xmb-ribbon {
+            position: absolute;
+            left: -20%;
+            width: 140%;
+            height: 180px;
+            border-radius: 50%;
+            border-top: 2px solid rgba(168, 85, 247, 0.42);
+            border-bottom: 1px solid rgba(56, 189, 248, 0.24);
+            background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.14) 30%, rgba(56, 189, 248, 0.14) 70%, transparent);
+            filter: blur(1px);
+            animation: xmb-wave 9s ease-in-out infinite alternate;
+        }
+        .xmb-ribbon.r1 { top: 26%; animation-duration: 8.5s; }
+        .xmb-ribbon.r2 { top: 38%; height: 220px; border-top-color: rgba(99, 102, 241, 0.38); animation-duration: 11s; animation-direction: alternate-reverse; }
+        .xmb-ribbon.r3 { top: 50%; height: 150px; border-top-color: rgba(56, 189, 248, 0.36); animation-duration: 7.5s; }
+
+        .prism-pulse {
+            position: absolute;
+            left: 50%;
+            top: 44%;
+            width: 540px;
+            height: 220px;
+            border-radius: 50%;
+            background: radial-gradient(ellipse, rgba(139, 92, 246, 0.22), transparent 70%);
+            transform: translate(-50%, -50%);
+            animation: prism-breathe 4.4s ease-in-out infinite alternate;
+        }
+
+        @keyframes xmb-wave {
+            0% { transform: translateX(-4%) translateY(-18px) rotate(-3deg) scaleY(0.85); }
+            50% { transform: translateX(3%) translateY(14px) rotate(2.5deg) scaleY(1.18); }
+            100% { transform: translateX(-2%) translateY(-10px) rotate(-2deg) scaleY(0.95); }
+        }
+        @keyframes prism-breathe {
+            0% { transform: translate(-50%, -50%) scale(0.9); opacity: 0.55; }
+            100% { transform: translate(-50%, -50%) scale(1.22); opacity: 0.95; }
+        }
+
+        /* 4. MOVING TO LIBRARY */
+        body.state-ripping.rip-phase-moving .orb-1 {
+            opacity: 0.65;
+            background: radial-gradient(circle, rgba(74, 222, 128, 0.78), transparent 70%);
+            animation-duration: 5.5s;
+        }
+        body.state-ripping.rip-phase-moving .orb-2 {
+            opacity: 0.6;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.68), rgba(74, 222, 128, 0.3) 55%, transparent 72%);
+            animation-duration: 6.5s;
+        }
+        body.state-ripping.rip-phase-moving .progress-fill {
+            background: linear-gradient(90deg, #10b981, #4ade80, #86efac);
+            box-shadow: 0 0 22px rgba(74, 222, 128, 0.65);
+        }
+
+        .upload-horizon {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 45%;
+            background: linear-gradient(0deg, rgba(16, 185, 129, 0.22), transparent 85%);
+        }
+
+        .upload-stream {
+            position: absolute;
+            bottom: -35%;
+            width: 3px;
+            height: 34vh;
+            border-radius: 999px;
+            background: linear-gradient(0deg, transparent, rgba(74, 222, 128, 0.85) 55%, rgba(187, 247, 208, 0.95) 85%, transparent);
+            box-shadow: 0 0 18px 3px rgba(74, 222, 128, 0.45);
+            animation: upload-rise 2.6s linear infinite;
+        }
+        .upload-stream.s1 { left: 18%; animation-delay: 0s; animation-duration: 2.5s; }
+        .upload-stream.s2 { left: 34%; animation-delay: 0.9s; animation-duration: 2.1s; height: 28vh; }
+        .upload-stream.s3 { left: 50%; animation-delay: 0.3s; animation-duration: 2.8s; width: 4px; height: 40vh; }
+        .upload-stream.s4 { left: 66%; animation-delay: 1.4s; animation-duration: 2.2s; height: 30vh; }
+        .upload-stream.s5 { left: 82%; animation-delay: 0.6s; animation-duration: 2.6s; }
+
+        .upload-chevron {
+            position: absolute;
+            left: 50%;
+            bottom: 12%;
+            width: 140px;
+            height: 140px;
+            border-top: 2px solid rgba(74, 222, 128, 0.55);
+            border-left: 2px solid rgba(74, 222, 128, 0.55);
+            border-radius: 10px 0 0 0;
+            filter: drop-shadow(0 0 12px rgba(74, 222, 128, 0.5));
+            transform: translateX(-50%) rotate(45deg);
+            animation: chevron-ascend 2.7s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+        .upload-chevron.c1 { animation-delay: 0s; }
+        .upload-chevron.c2 { width: 190px; height: 190px; animation-delay: 0.9s; }
+        .upload-chevron.c3 { width: 240px; height: 240px; animation-delay: 1.8s; }
+
+        @keyframes upload-rise {
+            0% { transform: translateY(0); opacity: 0; }
+            18% { opacity: 0.9; }
+            80% { opacity: 0.85; }
+            100% { transform: translateY(-135vh); opacity: 0; }
+        }
+        @keyframes chevron-ascend {
+            0% { transform: translate(-50%, 110px) rotate(45deg) scale(0.75); opacity: 0; }
+            25% { opacity: 0.72; }
+            100% { transform: translate(-50%, -440px) rotate(45deg) scale(1.15); opacity: 0; }
+        }
+
+        /* 5. CLEANING UP */
+        body.state-ripping.rip-phase-cleaning .orb-1,
+        body.state-ripping.rip-phase-cleaning .orb-2 {
+            background: radial-gradient(circle, rgba(45, 212, 191, 0.55), transparent 70%);
+        }
+        body.state-ripping.rip-phase-cleaning .progress-fill {
+            background: linear-gradient(90deg, #2dd4bf, #4ade80);
+            box-shadow: 0 0 18px rgba(45, 212, 191, 0.55);
+        }
+
+        .dissolve-ring {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: 360px;
+            height: 360px;
+            border-radius: 50%;
+            border: 1.5px solid rgba(45, 212, 191, 0.42);
+            transform: translate(-50%, -50%) scale(0.6);
+            animation: dissolve-expand 3.6s ease-out infinite;
+        }
+        .dissolve-ring.d2 { animation-delay: 1.8s; }
+
+        @keyframes dissolve-expand {
+            0% { transform: translate(-50%, -50%) scale(0.5); opacity: 0.75; }
+            100% { transform: translate(-50%, -50%) scale(2.0); opacity: 0; }
+        }
+
+        /* === 3D TURNTABLE === */
+        .persistent-disc-layer {
+            position: fixed;
+            inset: 0;
+            z-index: 5;
+            pointer-events: none;
+            display: flex;
+            align-items: flex-start;
+            justify-content: center;
+            perspective: 950px;
+            overflow: hidden;
+        }
+
+        .turntable-rig {
+            position: relative;
+            margin-top: calc(100vh - 460px);
+            width: min(1240px, 98vw);
+            height: min(1240px, 98vw);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-style: preserve-3d;
+            transform: rotateX(74deg) translateY(140px) scale(0.92);
+            opacity: 0;
+            transition: transform 0.9s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.6s ease;
+        }
+
+        body.state-ripping.rip-disc-active .turntable-rig {
+            transform: rotateX(74deg) translateY(0) translateZ(0);
+            opacity: 1;
+        }
+
+        .turntable-shadow {
+            position: absolute;
+            inset: 6%;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(0, 0, 0, 0.92) 45%, rgba(56, 189, 248, 0.22) 72%, transparent 82%);
+            transform: translateZ(-26px) scale(1.06);
+        }
+
+        .turntable-edge {
+            position: absolute;
+            inset: 2%;
+            border-radius: 50%;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(56, 189, 248, 0.35) 50%, rgba(12, 12, 16, 0.95));
+            transform: translateZ(-12px);
+            box-shadow: 0 18px 40px rgba(0, 0, 0, 0.9), 0 0 42px rgba(56, 189, 248, 0.28);
+            transition: background 0.8s ease, box-shadow 0.8s ease;
+        }
+
+        .turntable-platter {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transform-style: preserve-3d;
+            animation: spin-disc 2.8s linear infinite;
+        }
+
+        .turntable-platter img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
+            filter: drop-shadow(0 0 36px rgba(56, 189, 248, 0.35)) contrast(1.06);
+        }
+
+        .turntable-grooves {
+            position: absolute;
+            inset: 4%;
+            border-radius: 50%;
+            background: repeating-radial-gradient(
+                circle at center,
+                rgba(255, 255, 255, 0.0) 0px,
+                rgba(255, 255, 255, 0.0) 5px,
+                rgba(255, 255, 255, 0.06) 6px,
+                rgba(0, 0, 0, 0.14) 7px
+            );
+            opacity: 0.9;
+        }
+
+        .turntable-sheen {
+            position: absolute;
+            inset: 3%;
+            border-radius: 50%;
+            background: conic-gradient(
+                from 210deg,
+                transparent 0deg,
+                rgba(255, 255, 255, 0.16) 28deg,
+                rgba(56, 189, 248, 0.24) 44deg,
+                transparent 72deg,
+                transparent 185deg,
+                rgba(238, 165, 9, 0.14) 215deg,
+                transparent 250deg
+            );
+            transform: translateZ(3px);
+        }
+
+        .turntable-pulse {
+            position: absolute;
+            inset: -8px;
+            border-radius: 50%;
+            border: 2px solid rgba(56, 189, 248, 0.5);
+            animation: radar-pulse 2.6s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+        }
+        .turntable-pulse.delay { animation-delay: 1.3s; }
+
+        @keyframes spin-disc {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        @keyframes radar-pulse {
+            0% { transform: scale(0.95); opacity: 0.65; }
+            100% { transform: scale(1.22); opacity: 0; }
+        }
+
+        /* === CENTER STAGE === */
+        .stage {
+            position: relative;
+            z-index: 10;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 130px 32px 110px;
+        }
+
+        .stage-inner {
+            width: 100%;
+            max-width: 600px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            gap: 18px;
+            text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+        }
+
+        .eyebrow {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--soft);
+        }
+
+        .title {
+            margin: 0;
+            font-size: 1.85rem;
+            font-weight: 700;
+            letter-spacing: -0.02em;
+        }
+
+        .pct-big {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 1.55rem;
+            font-weight: 700;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.08);
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            position: relative;
+            height: 100%;
+            width: 62%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #38bdf8, #4ade80);
+            box-shadow: 0 0 16px rgba(56, 189, 248, 0.5);
+            transition: width 0.35s ease, background 0.7s ease, box-shadow 0.7s ease;
+            overflow: hidden;
+        }
+
+        .progress-fill::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+            animation: bar-shimmer 1.6s linear infinite;
+        }
+
+        @keyframes bar-shimmer {
+            0% { transform: translateX(-100%); }
+            100% { transform: translateX(100%); }
+        }
+
+        .queued-pill {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            background: rgba(74, 222, 128, 0.12);
+            border: 1px solid rgba(74, 222, 128, 0.4);
+            color: #86efac;
+            font-size: 0.84rem;
+            font-weight: 600;
+        }
+
+        .result-circle {
+            display: none;
+            width: 82px;
+            height: 82px;
+            border-radius: 50%;
+            align-items: center;
+            justify-content: center;
+            background: rgba(74, 222, 128, 0.14);
+            border: 1px solid rgba(74, 222, 128, 0.4);
+            color: var(--success);
+        }
+
+        body.state-done-ok .result-circle { display: flex; }
+        body.state-done-ok .pct-big,
+        body.state-done-ok .progress-track { display: none; }
+
+        /* === SANDBOX CONTROL BAR === */
+        .sandbox-dock {
+            position: fixed;
+            top: 16px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 100;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            padding: 12px 16px;
+            border-radius: 16px;
+            background: rgba(14, 14, 18, 0.86);
+            backdrop-filter: blur(18px);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.55);
+            max-width: calc(100vw - 24px);
+            transition: opacity 0.25s ease, transform 0.25s ease;
+        }
+
+        .sandbox-dock.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: translate(-50%, -18px);
+        }
+
+        .dock-row {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .dock-label {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--muted);
+            margin-right: 4px;
+        }
+
+        .pill-btn {
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid var(--border);
+            color: #d4d4d8;
+            border-radius: 9px;
+            padding: 6px 11px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+
+        .pill-btn:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
+        .pill-btn.active {
+            background: #ffffff;
+            border-color: #ffffff;
+            color: #09090b;
+        }
+        .pill-btn.cycle-on {
+            background: rgba(74, 222, 128, 0.2);
+            border-color: rgba(74, 222, 128, 0.6);
+            color: #86efac;
+        }
+
+        .hint-toggle {
+            position: fixed;
+            bottom: 14px;
+            right: 16px;
+            z-index: 101;
+            font-size: 0.74rem;
+            color: var(--muted);
+            background: rgba(14, 14, 18, 0.7);
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            padding: 5px 12px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body class="state-ripping rip-phase-reading rip-disc-active">
+    <div class="ambient-bg">
+        <div class="ambient-orb orb-1"></div>
+        <div class="ambient-orb orb-2"></div>
+    </div>
+
+    <div class="rip-phase-stage" aria-hidden="true">
+        <div class="phase-scanlines"></div>
+        <div class="phase-layer phase-ejecting">
+            <div class="eject-arc a1"></div>
+            <div class="eject-arc a2"></div>
+            <div class="eject-arc a3"></div>
+        </div>
+        <div class="phase-layer phase-transcoding">
+            <div class="xmb-ribbon r1"></div>
+            <div class="xmb-ribbon r2"></div>
+            <div class="xmb-ribbon r3"></div>
+            <div class="prism-pulse"></div>
+        </div>
+        <div class="phase-layer phase-moving">
+            <div class="upload-horizon"></div>
+            <div class="upload-stream s1"></div>
+            <div class="upload-stream s2"></div>
+            <div class="upload-stream s3"></div>
+            <div class="upload-stream s4"></div>
+            <div class="upload-stream s5"></div>
+            <div class="upload-chevron c1"></div>
+            <div class="upload-chevron c2"></div>
+            <div class="upload-chevron c3"></div>
+        </div>
+        <div class="phase-layer phase-cleaning">
+            <div class="dissolve-ring d1"></div>
+            <div class="dissolve-ring d2"></div>
+        </div>
+    </div>
+
+    <div class="persistent-disc-layer">
+        <div class="turntable-rig">
+            <div class="turntable-shadow"></div>
+            <div class="turntable-edge"></div>
+            <div class="turntable-pulse"></div>
+            <div class="turntable-pulse delay"></div>
+            <div class="turntable-platter">
+                <img src="RipDisc.svg" alt="RipDisc">
+                <div class="turntable-grooves"></div>
+            </div>
+            <div class="turntable-sheen"></div>
+        </div>
+    </div>
+
+    <!-- SANDBOX CONTROLS -->
+    <div class="sandbox-dock" id="dock">
+        <div class="dock-row">
+            <span class="dock-label">Disc #1</span>
+            <button class="pill-btn active" data-phase="reading" onclick="setPhase('reading')">1. Reading Disc</button>
+            <button class="pill-btn" data-phase="ejecting" onclick="setPhase('ejecting')">2. Ejecting</button>
+            <button class="pill-btn" data-phase="transcoding" onclick="setPhase('transcoding')">3. Transcoding</button>
+            <button class="pill-btn" data-phase="moving" onclick="setPhase('moving')">4. Moving to Library</button>
+            <button class="pill-btn" data-phase="cleaning" onclick="setPhase('cleaning')">5. Cleaning Up</button>
+            <button class="pill-btn" data-phase="done" onclick="setPhase('done')">6. Done ✓</button>
+        </div>
+        <div class="dock-row">
+            <span class="dock-label">Disc #2 Queue</span>
+            <button class="pill-btn active" data-queue="none" onclick="setQueue('none')">None</button>
+            <button class="pill-btn" data-queue="reading" onclick="setQueue('reading')">Reading Disc (Parallel)</button>
+            <button class="pill-btn" data-queue="ready" onclick="setQueue('ready')">Ready to Transcode ✓</button>
+            <span style="width: 1px; height: 18px; background: rgba(255,255,255,0.12); margin: 0 4px;"></span>
+            <button class="pill-btn" id="btn-cycle" onclick="toggleCycle()">▶ Auto-Cycle</button>
+        </div>
+    </div>
+
+    <button class="hint-toggle" onclick="toggleDock()">Hide/Show Controls (H)</button>
+
+    <!-- PREVIEW STAGE -->
+    <main class="stage">
+        <div class="stage-inner">
+            <div class="result-circle">
+                <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            </div>
+            <div class="eyebrow" id="eyebrow">Step 1 of 5</div>
+            <h1 class="title" id="title">Reading Disc</h1>
+            <div class="pct-big" id="pct">24.0%</div>
+            <div class="progress-track"><div class="progress-fill" id="fill" style="width: 24%;"></div></div>
+            <div class="queued-pill" id="queued-pill">Next Up: Interstellar (2014) — Reading Disc 48%</div>
+        </div>
+    </main>
+
+    <script>
+        const PHASES = {
+            reading: { eyebrow: 'Step 1 of 5', title: 'Reading Disc', pct: 24 },
+            ejecting: { eyebrow: 'Step 2 of 5', title: 'Ejecting Disc', pct: 50 },
+            transcoding: { eyebrow: 'Step 3 of 5', title: 'Transcoding', pct: 68 },
+            moving: { eyebrow: 'Step 4 of 5', title: 'Moving to Library', pct: 95 },
+            cleaning: { eyebrow: 'Step 5 of 5', title: 'Cleaning Up', pct: 98 },
+            done: { eyebrow: 'Finished', title: 'Movie Ready', pct: 100 }
+        };
+
+        let activePhase = 'reading';
+        let queueState = 'none';
+        let cycleTimer = null;
+
+        function render() {
+            const meta = PHASES[activePhase];
+            const isDone = activePhase === 'done';
+            // Queue can only exist once Disc #1 has ejected (transcoding / moving / cleaning)
+            const effectiveQueue = (activePhase === 'reading' || activePhase === 'ejecting' || isDone) ? 'none' : queueState;
+            const isQueueReading = effectiveQueue === 'reading';
+            const isDiscActive = !isDone && (activePhase === 'reading' || activePhase === 'ejecting' || isQueueReading);
+
+            document.body.className = isDone ? 'state-done state-done-ok' : 'state-ripping';
+            if (!isDone) {
+                document.body.classList.add(`rip-phase-${activePhase}`);
+                if (isDiscActive) document.body.classList.add('rip-disc-active');
+                if (isQueueReading) document.body.classList.add('rip-queue-reading');
+            }
+
+            document.getElementById('eyebrow').textContent = meta.eyebrow;
+            document.getElementById('title').textContent = meta.title;
+            document.getElementById('pct').textContent = `${meta.pct.toFixed(1)}%`;
+            document.getElementById('fill').style.width = `${meta.pct}%`;
+
+            const pill = document.getElementById('queued-pill');
+            if (effectiveQueue === 'reading') {
+                pill.textContent = 'Next Up: Interstellar (2014) — Reading Disc 48%';
+                pill.style.display = 'inline-flex';
+            } else if (effectiveQueue === 'ready') {
+                pill.textContent = 'Next Up: Interstellar (2014) — Ready to Transcode ✓';
+                pill.style.display = 'inline-flex';
+            } else {
+                pill.style.display = 'none';
+            }
+
+            document.querySelectorAll('[data-phase]').forEach(b => b.classList.toggle('active', b.dataset.phase === activePhase));
+            document.querySelectorAll('[data-queue]').forEach(b => b.classList.toggle('active', b.dataset.queue === queueState));
+        }
+
+        function setPhase(p) {
+            activePhase = p;
+            render();
+        }
+
+        function setQueue(q) {
+            queueState = q;
+            // If user clicks a queue state while on reading/ejecting/done, jump to transcoding so they see it immediately
+            if (q !== 'none' && (activePhase === 'reading' || activePhase === 'ejecting' || activePhase === 'done')) {
+                activePhase = 'transcoding';
+            }
+            render();
+        }
+
+        function toggleDock() {
+            document.getElementById('dock').classList.toggle('hidden');
+        }
+
+        function toggleCycle() {
+            const btn = document.getElementById('btn-cycle');
+            if (cycleTimer) {
+                clearInterval(cycleTimer);
+                cycleTimer = null;
+                btn.classList.remove('cycle-on');
+                btn.textContent = '▶ Auto-Cycle';
+                return;
+            }
+            const seq = [
+                ['reading', 'none'],
+                ['ejecting', 'none'],
+                ['transcoding', 'none'],
+                ['transcoding', 'reading'],
+                ['transcoding', 'ready'],
+                ['moving', 'none'],
+                ['moving', 'reading'],
+                ['cleaning', 'none'],
+                ['done', 'none']
+            ];
+            let idx = 0;
+            btn.classList.add('cycle-on');
+            btn.textContent = '■ Stop Cycle';
+            const step = () => {
+                [activePhase, queueState] = seq[idx % seq.length];
+                idx++;
+                render();
+            };
+            step();
+            cycleTimer = setInterval(step, 3800);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'h' || e.key === 'H') toggleDock();
+        });
+
+        render();
+    </script>
+</body>
+</html>
