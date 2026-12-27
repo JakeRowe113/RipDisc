@@ -988,7 +988,15 @@
     }
 
     async function doEjectDisc() {
-        const dev = ['/dev/sr0', '/dev/cdrom', '/dev/dvd'].find(d => {
+        const srDevs = (() => {
+            try {
+                return fs.readdirSync('/dev')
+                    .filter(n => /^sr\d+$/.test(n))
+                    .sort((a, b) => parseInt(a.slice(2), 10) - parseInt(b.slice(2), 10))
+                    .map(n => `/dev/${n}`);
+            } catch (e) { return []; }
+        })();
+        const dev = [...srDevs, '/dev/cdrom', '/dev/dvd'].find(d => {
             try { return fs.existsSync(d); } catch (e) { return false; }
         }) || '/dev/sr0';
         await runCmd('udisksctl', ['unmount', '--no-user-interaction', '-b', dev], 3000);

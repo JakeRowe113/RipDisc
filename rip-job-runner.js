@@ -17,6 +17,19 @@ const PENDING_FILE = path.join(CONFIG_DIR, 'rip-pending-transfer.json');
 const LOGS_DIR = path.join(CONFIG_DIR, 'logs');
 const MAX_SAVED_LOGS = 30;
 
+function findLinuxOpticalDev() {
+  try {
+    const srDevs = fs.readdirSync('/dev')
+      .filter(n => /^sr\d+$/.test(n))
+      .sort((a, b) => parseInt(a.slice(2), 10) - parseInt(b.slice(2), 10))
+      .map(n => `/dev/${n}`);
+    for (const d of [...srDevs, '/dev/cdrom', '/dev/dvd']) {
+      try { if (fs.existsSync(d)) return d; } catch (e) {}
+    }
+  } catch (e) {}
+  return null;
+}
+
 function runCmd(bin, args, timeout = 8000) {
   return new Promise((resolve) => {
     execFile(bin, args, { timeout, windowsHide: true, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
@@ -311,9 +324,7 @@ class RipJobRunner extends EventEmitter {
     }
 
     // Linux detection via udevadm + lsblk + /sys/block
-    const dev = ['/dev/sr0', '/dev/cdrom', '/dev/dvd'].find(d => {
-      try { return fs.existsSync(d); } catch (e) { return false; }
-    });
+    const dev = findLinuxOpticalDev();
     if (!dev) {
       return {
         hasDrive: false,
@@ -748,9 +759,7 @@ class RipJobRunner extends EventEmitter {
       return res.ok;
     }
 
-    const dev = ['/dev/sr0', '/dev/cdrom', '/dev/dvd'].find(d => {
-      try { return fs.existsSync(d); } catch (e) { return false; }
-    }) || '/dev/sr0';
+    const dev = findLinuxOpticalDev() || '/dev/sr0';
 
     await runCmd('udisksctl', ['unmount', '--no-user-interaction', '-b', dev], 3000);
     await runCmd('eject', ['-i', 'off', dev], 3000);
