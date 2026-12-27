@@ -1019,6 +1019,11 @@ class RipJobRunner extends EventEmitter {
       }
 
       if (this.preExtractCancelled) return;
+      if (this.state.queuedJob) {
+        this.state.queuedJob.status = 'ejecting';
+        this.state.queuedJob.pct = 98;
+        this._emitState(true);
+      }
       await this.ejectDisc();
 
       if (this.state.queuedJob) {
