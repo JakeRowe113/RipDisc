@@ -194,7 +194,7 @@ app.whenReady().then(() => {
   ipcMain.handle('rip-disc-scan-titles', async (_e, payload = {}) => await ripJobRunner.scanDiscTitles(payload));
   ipcMain.handle('rip-disc-start', async (_e, payload = {}) => await ripJobRunner.start(payload));
   ipcMain.handle('rip-disc-queue-next', (_e, payload = {}) => ripJobRunner.queueNext(payload));
-  ipcMain.handle('rip-disc-clear-queue', () => ripJobRunner.clearQueue());
+  ipcMain.handle('rip-disc-clear-queue', (_e, id = null) => ripJobRunner.clearQueue(id));
   ipcMain.handle('rip-disc-cancel', () => ripJobRunner.cancel());
   ipcMain.handle('rip-disc-clear-done', () => ripJobRunner.clearDone());
   ipcMain.handle('rip-disc-retry-transfer', async (_e, payload = {}) => await ripJobRunner.retryPendingTransfer(payload));
