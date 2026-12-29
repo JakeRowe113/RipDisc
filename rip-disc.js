@@ -7,7 +7,29 @@
     const https = require('https');
     const { execFile, spawn } = require('child_process');
     let ipcRenderer = null;
-    try { ipcRenderer = require('electron').ipcRenderer; } catch (e) {}
+    let electronClipboard = null;
+    try {
+        const electron = require('electron');
+        ipcRenderer = electron.ipcRenderer;
+        electronClipboard = electron.clipboard;
+    } catch (e) {}
+
+    async function copyTextToClipboard(text) {
+        if (!text) return false;
+        try {
+            if (electronClipboard && typeof electronClipboard.writeText === 'function') {
+                electronClipboard.writeText(text);
+                return true;
+            }
+        } catch (e) {}
+        try {
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                await navigator.clipboard.writeText(text);
+                return true;
+            }
+        } catch (e) {}
+        return false;
+    }
 
     const IS_WIN = process.platform === 'win32';
     const CONFIG_STORAGE_KEY = 'rip_disc_standalone_config_v1';
@@ -704,11 +726,23 @@
     window.toggleRipLogs = function () {
         const box = document.getElementById('rip-log-box');
         const btn = document.getElementById('btn-toggle-logs');
+        const copyBtn = document.getElementById('btn-copy-rip-logs');
         if (!box || !btn) return;
         const showing = box.style.display !== 'none';
         box.style.display = showing ? 'none' : 'block';
         btn.textContent = showing ? 'Show Logs' : 'Hide Logs';
+        if (copyBtn) copyBtn.style.display = showing ? 'none' : 'inline-flex';
         if (!showing) box.scrollTop = box.scrollHeight;
+    };
+
+    window.copyActiveRipLogs = async function () {
+        const text = logLines.join('\n').trim();
+        if (!text) {
+            showToast('No logs to copy yet');
+            return;
+        }
+        const ok = await copyTextToClipboard(text);
+        showToast(ok ? 'Logs copied to clipboard' : 'Could not copy logs');
     };
 
     // === TOOLS & DRIVE DETECTION ===
@@ -865,10 +899,15 @@
         if (titleEl) titleEl.textContent = title;
         if (subEl) subEl.textContent = subtitle || '';
         const doneLogBtn = document.getElementById('btn-done-logs');
+        const doneCopyBtn = document.getElementById('btn-copy-done-logs');
         const doneLogBox = document.getElementById('done-log-box');
+        const showDoneLogs = !isSuccess && logLines.length > 0;
         if (doneLogBtn) {
-            doneLogBtn.style.display = (!isSuccess && logLines.length > 0) ? 'inline-flex' : 'none';
+            doneLogBtn.style.display = showDoneLogs ? 'inline-flex' : 'none';
             doneLogBtn.textContent = 'Show Logs';
+        }
+        if (doneCopyBtn) {
+            doneCopyBtn.style.display = showDoneLogs ? 'inline-flex' : 'none';
         }
         if (doneLogBox) {
             doneLogBox.style.display = 'none';
@@ -1963,6 +2002,34 @@
         } else if (!onlyIfOpen) {
             showToast((res && res.message) || 'Could not read log file');
         }
+    };
+
+    window.copySelectedRipLog = async function () {
+        if (!ipcRenderer) return;
+        const sel = document.getElementById('rip-log-select');
+        const box = document.getElementById('settings-rip-log-viewer');
+        const filename = sel ? sel.value : '';
+        if (!filename) {
+            showToast('No log file selected');
+            return;
+        }
+        let content = '';
+        if (box && box.dataset.loadedLog === filename && box.textContent) {
+            content = box.textContent;
+        } else {
+            const res = await ipcRenderer.invoke('rip-disc-read-log', filename).catch(() => null);
+            if (!res || !res.ok) {
+                showToast((res && res.message) || 'Could not read log file');
+                return;
+            }
+            content = res.content || '';
+        }
+        if (!content.trim()) {
+            showToast('Log file is empty');
+            return;
+        }
+        const ok = await copyTextToClipboard(content);
+        showToast(ok ? 'Log copied to clipboard' : 'Could not copy log');
     };
 
     window.openRipLogsFolder = async function () {

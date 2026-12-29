@@ -1108,6 +1108,9 @@
             text-align: left;
             white-space: pre-wrap;
             word-break: break-word;
+            user-select: text;
+            -webkit-user-select: text;
+            cursor: text;
         }
 
         /* Result Icons */
@@ -1788,6 +1791,7 @@
                 <div class="nav-actions">
                     <button class="btn primary" id="btn-queue-next" style="display: none;" onclick="openQueueNextWizard()">+ Queue Next Disc</button>
                     <button class="btn" id="btn-toggle-logs" onclick="toggleRipLogs()">Show Logs</button>
+                    <button class="btn" id="btn-copy-rip-logs" style="display: none;" onclick="copyActiveRipLogs()">Copy Logs</button>
                     <button class="btn danger" id="btn-cancel-rip" onclick="cancelActiveRip()">Cancel Rip</button>
                 </div>
             </div>
@@ -1810,6 +1814,7 @@
                     <button class="btn primary" id="btn-recover-job-done" style="display: none;" onclick="recoverFailedJobNow()">Recover Job</button>
                     <button class="btn danger" id="btn-clean-temp-done" style="display: none;" onclick="cleanFailedRipTempFiles()">Clean Up Temp Files</button>
                     <button class="btn" id="btn-done-logs" style="display: none;" onclick="toggleDoneLogs()">Show Logs</button>
+                    <button class="btn" id="btn-copy-done-logs" style="display: none;" onclick="copyActiveRipLogs()">Copy Logs</button>
                     <button class="btn" id="btn-open-settings-done" style="display: none;" onclick="openRipSettings()">⚙ Settings</button>
                     <button class="btn" onclick="ripAnotherDisc()">Rip Another</button>
                     <button class="btn primary" id="btn-done-home" onclick="finishAndGoHome()">Done</button>
@@ -1997,6 +2002,7 @@
                             <option value="">No saved logs yet</option>
                         </select>
                         <button class="btn primary" id="btn-view-rip-log" style="padding: 8px 14px; font-size: 0.82rem;" onclick="viewSelectedRipLog()">View Log</button>
+                        <button class="btn" id="btn-copy-rip-log" style="padding: 8px 14px; font-size: 0.82rem;" onclick="copySelectedRipLog()">Copy Log</button>
                     </div>
                     <pre class="log-box" id="settings-rip-log-viewer" style="display: none; max-height: 280px;"></pre>
                 </div>

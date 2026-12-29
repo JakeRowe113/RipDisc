@@ -1064,21 +1064,28 @@ class RipJobRunner extends EventEmitter {
   }
 
   async _cleanupStaleRippers() {
+    const preservePreExtract = Boolean(this.preExtractProc || this.activePreExtractId);
     if (IS_WIN) {
-      await Promise.all([
-        runCmd('taskkill', ['/F', '/IM', 'makemkvcon64.exe'], 2500),
-        runCmd('taskkill', ['/F', '/IM', 'makemkvcon.exe'], 2500),
-        runCmd('taskkill', ['/F', '/IM', 'HandBrakeCLI.exe'], 2500)
-      ]);
+      const cmds = [runCmd('taskkill', ['/F', '/IM', 'HandBrakeCLI.exe'], 2500)];
+      if (!preservePreExtract) {
+        cmds.push(
+          runCmd('taskkill', ['/F', '/IM', 'makemkvcon64.exe'], 2500),
+          runCmd('taskkill', ['/F', '/IM', 'makemkvcon.exe'], 2500)
+        );
+      }
+      await Promise.all(cmds);
       return;
     }
     const uid = typeof process.getuid === 'function' ? String(process.getuid()) : '';
     if (!uid) return;
-    await Promise.all([
-      runCmd('pkill', ['-9', '-u', uid, '-x', 'makemkvcon'], 2000),
-      runCmd('pkill', ['-9', '-u', uid, '-x', 'mmccextr'], 2000),
-      runCmd('pkill', ['-9', '-u', uid, '-x', 'HandBrakeCLI'], 2000)
-    ]);
+    const cmds = [runCmd('pkill', ['-9', '-u', uid, '-x', 'HandBrakeCLI'], 2000)];
+    if (!preservePreExtract) {
+      cmds.push(
+        runCmd('pkill', ['-9', '-u', uid, '-x', 'makemkvcon'], 2000),
+        runCmd('pkill', ['-9', '-u', uid, '-x', 'mmccextr'], 2000)
+      );
+    }
+    await Promise.all(cmds);
   }
 
   _spawnTracked(bin, args, onLine) {
@@ -1414,6 +1421,29 @@ class RipJobRunner extends EventEmitter {
           try { fs.unlinkSync(mkvs[i].full); } catch (e) {}
         }
         payload._preExtracted = { ok: true, jobTempDir, mainFile: mkvs[0].full, mainName: mkvs[0].name, mainSize: mkvs[0].size };
+        try {
+          const fmt = payload.format === 'u' ? 'u' : (payload.format === 'd' ? 'd' : 'b');
+          const fmtLabel = fmt === 'u' ? '4K UHD' : (fmt === 'b' ? 'Blu-Ray' : 'DVD');
+          const movieTitle = String(payload.movie || '').trim();
+          const movieYear = String(payload.year || '').trim();
+          fs.writeFileSync(path.join(jobTempDir, JOB_MANIFEST_NAME), JSON.stringify({
+            mode: 'movie',
+            tempDir: jobTempDir,
+            mainFile: mkvs[0].full,
+            movie: movieTitle,
+            year: movieYear,
+            format: fmt,
+            uhdMode: payload.uhdMode === 'remux' ? 'remux' : 'encode',
+            hwAccel: payload.hwAccel === 'cpu' ? 'cpu' : 'auto',
+            movieLib: String(payload.movieLib || '').trim(),
+            summary: `${movieTitle} (${movieYear}) • ${fmtLabel}`,
+            totalSizeBytes: mkvs[0].size,
+            fileCount: 1,
+            stage: 'queued',
+            error: '',
+            savedAt: new Date().toISOString()
+          }, null, 2), { mode: 0o600 });
+        } catch (e) {}
       } else {
         if (selectedIds.length > 0) {
           for (let i = 0; i < selectedIds.length; i++) {
@@ -1428,6 +1458,34 @@ class RipJobRunner extends EventEmitter {
           .map(f => path.join(jobTempDir, f));
         if (mkvFiles.length === 0) throw new Error(lastMkvErr || 'No MKV tracks saved.');
         payload._preExtracted = { ok: true, jobTempDir, mkvFiles };
+        try {
+          const showTitle = String(payload.show || '').trim();
+          const seasonNum = parseInt(payload.season, 10) || 1;
+          const startEp = parseInt(payload.startEp, 10) || 1;
+          const totalSizeBytes = mkvFiles.reduce((s, f) => {
+            try { return s + fs.statSync(f).size; } catch (e) { return s; }
+          }, 0);
+          fs.writeFileSync(path.join(jobTempDir, JOB_MANIFEST_NAME), JSON.stringify({
+            mode: 'tv',
+            tempDir: jobTempDir,
+            show: showTitle,
+            season: seasonNum,
+            epNum: startEp,
+            startEp,
+            tvFilter: String(payload.tvFilter || '1'),
+            uhdMode: payload.uhdMode === 'remux' ? 'remux' : 'encode',
+            hwAccel: payload.hwAccel === 'cpu' ? 'cpu' : 'auto',
+            tvLib: String(payload.tvLib || '').trim(),
+            remainingFiles: mkvFiles,
+            partialFiles: [],
+            summary: `${showTitle} • Season ${seasonNum} (${mkvFiles.length} track${mkvFiles.length === 1 ? '' : 's'})`,
+            totalSizeBytes,
+            fileCount: mkvFiles.length,
+            stage: 'queued',
+            error: '',
+            savedAt: new Date().toISOString()
+          }, null, 2), { mode: 0o600 });
+        } catch (e) {}
       }
 
       if (this.preExtractCancelled || payload._cancelled) return;
@@ -1652,7 +1710,8 @@ class RipJobRunner extends EventEmitter {
       let timedOut = false;
       const timer = setTimeout(() => {
         timedOut = true;
-        this._killProcessTree(child, { sweepNames: ['makemkvcon', 'mmccextr'] });
+        const sweep = (this.preExtractProc || this.activePreExtractId) ? [] : ['makemkvcon', 'mmccextr'];
+        this._killProcessTree(child, { sweepNames: sweep });
       }, 60000);
       child.stdout.on('data', d => { stdout += d.toString('utf8'); });
       child.stderr.on('data', d => { stderr += d.toString('utf8'); });
